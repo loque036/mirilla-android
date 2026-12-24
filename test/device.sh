@@ -13,5 +13,6 @@ timeout 480 adb shell am instrument -w -e doorbell "$(cat door.txt)" io.github.l
 mkdir -p shots
 adb pull /data/local/tmp/shots . || true
 adb logcat -d -s AndroidRuntime:E ExoPlayerImplInternal:E TestRunner:E > shots/log.txt || true
+docker logs mirilla 2>&1 | tail -15
 echo "the doorbell heard $(cat heard.txt 2>/dev/null || echo 0) bytes"
 grep -q "^OK (" result.txt && [ "$result" = 0 ] && [ "$(cat heard.txt)" -gt 30000 ]

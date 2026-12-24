@@ -37,13 +37,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        visible = true
         RingService.sync(this)
     }
 
-    override fun onStop() {
+    override fun onResume() {
+        super.onResume()
+        visible = true
+    }
+
+    // Not in onStop, which can come many seconds after the app went away.
+    override fun onPause() {
         visible = false
-        super.onStop()
+        super.onPause()
     }
 
     private fun take(intent: Intent) {

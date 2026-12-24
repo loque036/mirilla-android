@@ -45,10 +45,16 @@ class AppTest {
         device.executeShellCommand("screencap -p /data/local/tmp/shots/$name.png")
     }
 
+    /** Waits while the app keeps drawing, which a plain sleep would stop. */
+    private fun pause(ms: Long) {
+        val end = SystemClock.uptimeMillis() + ms
+        rule.waitUntil(ms + 20_000) { SystemClock.uptimeMillis() >= end }
+    }
+
     private var rang = 0L
     private fun ring() {
         // Within four seconds it would be the same press.
-        SystemClock.sleep(maxOf(0, rang + 5000 - SystemClock.uptimeMillis()))
+        pause(maxOf(0, rang + 5000 - SystemClock.uptimeMillis()))
         rang = SystemClock.uptimeMillis()
         val b = "mirilla ring $doorbell".toByteArray()
         DatagramSocket().use { it.send(DatagramPacket(b, b.size, InetAddress.getByName(HOST), 20005)) }
@@ -70,23 +76,23 @@ class AppTest {
         tagged("login").performScrollTo().performClick()
 
         wait("picture-Playing", 2)
-        SystemClock.sleep(1500)
+        pause(1500)
         shot("2-live")
 
         rule.onAllNodesWithTag("camera", useUnmergedTree = true)[1].performClick()
         wait("back")
         wait("picture-Playing")
         tagged("photo").performClick()
-        SystemClock.sleep(3000)
+        pause(3000)
         shot("3-camera")
         tagged("talk-Off").performClick()
         wait("talk-On")
-        SystemClock.sleep(3000)
+        pause(3000)
         shot("4-talking")
         tagged("talk-On").performClick()
         wait("talk-Off")
         tagged("full").performClick()
-        SystemClock.sleep(1000)
+        pause(1000)
         wait("picture-Playing")
         shot("5-full")
         device.pressBack()
@@ -100,32 +106,33 @@ class AppTest {
         ring()
         wait("ring", seconds = 10)
         wait("picture-Playing")
-        SystemClock.sleep(500)
+        pause(500)
         shot("6-ring")
         tagged("ring-talk-Off").performClick()
         wait("ring-talk-On")
-        SystemClock.sleep(2000)
+        pause(2000)
         tagged("ring-close").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("ring", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
 
         tagged("versions").performScrollTo().assertIsDisplayed()
         shot("7-settings")
         tagged("server-settings").performScrollTo().performClick()
-        SystemClock.sleep(2000)
+        pause(2000)
         val old = rule.onAllNodesWithTag("old-web", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        if (!old) assertNotNull("Mirilla's own settings", device.wait(Until.findObject(By.textContains("Garden")), 20_000))
+        if (!old) rule.waitUntil(20_000) { device.hasObject(By.textContains("Garden")) }
+        pause(1500)
         shot("8-server-settings")
         device.pressBack()
         wait("tab-Recordings")
         tagged("tab-Recordings").performClick()
-        SystemClock.sleep(4000)
+        pause(4000)
         shot("9-recordings")
 
         // And while it is closed.
         device.pressHome()
-        SystemClock.sleep(1500)
+        pause(1500)
         ring()
-        SystemClock.sleep(1500)
+        pause(1500)
         device.openNotification()
         val alert = device.wait(Until.findObject(By.textContains("at the door")), 10_000)
         shot("10-notification")
