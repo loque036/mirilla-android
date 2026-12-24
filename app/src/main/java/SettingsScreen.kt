@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -84,7 +85,7 @@ fun SettingsScreen(onServer: () -> Unit) {
     val open = { action: String -> runCatching { context.startActivity(Intent(action, Uri.parse("package:${context.packageName}"))) } }
 
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp).widthIn(max = 640.dp),
+        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).wrapContentWidth(Alignment.Start).widthIn(max = 720.dp).padding(16.dp),
         Arrangement.spacedBy(14.dp),
     ) {
         Text(stringResource(R.string.settings), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)

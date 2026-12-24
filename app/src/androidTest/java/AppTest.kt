@@ -2,6 +2,7 @@ package io.github.loque036.mirilla
 
 import android.os.SystemClock
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -62,7 +63,8 @@ class AppTest {
         tagged("name").performTextInput("ana")
         tagged("password").performTextInput("wrong password")
         tagged("login").performScrollTo().performClick()
-        rule.waitUntil(20_000) { device.hasObject(By.textContains("Wrong user name")) }
+        wait("error")
+        rule.onNodeWithTag("error").assertTextContains("Wrong user name", substring = true)
         tagged("password").performTextClearance()
         tagged("password").performTextInput("long enough")
         tagged("login").performScrollTo().performClick()

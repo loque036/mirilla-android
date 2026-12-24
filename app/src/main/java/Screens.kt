@@ -158,7 +158,7 @@ private fun LoginScreen() {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { go() }),
             )
-            if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+            if (error.isNotEmpty()) Text(error, Modifier.testTag("error"), color = MaterialTheme.colorScheme.error)
             Button(go, Modifier.fillMaxWidth().height(56.dp).testTag("login"), enabled = !busy && address.isNotBlank() && name.isNotBlank() && password.isNotEmpty()) {
                 if (busy) LoadingIndicator(Modifier.height(36.dp)) else Text(stringResource(R.string.log_in))
             }

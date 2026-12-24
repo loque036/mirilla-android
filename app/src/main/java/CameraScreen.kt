@@ -1,7 +1,6 @@
 package io.github.loque036.mirilla
 
 import android.Manifest
-import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
@@ -12,6 +11,7 @@ import android.view.TextureView
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -138,7 +138,7 @@ private fun talkText(state: Talk.State) = when (state) {
 
 @Composable
 fun KeepScreenOn() {
-    val window = (LocalContext.current as Activity).window
+    val window = LocalActivity.current?.window ?: return
     DisposableEffect(window) {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
@@ -164,8 +164,9 @@ fun CameraScreen(camera: Camera, all: List<Camera>, onOpen: (String) -> Unit, on
     BackHandler { if (full) full = false else onBack() }
     KeepScreenOn()
 
-    val window = (context as Activity).window
-    DisposableEffect(full) {
+    val window = LocalActivity.current?.window
+    DisposableEffect(full, window) {
+        if (window == null) return@DisposableEffect onDispose { }
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (full) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
