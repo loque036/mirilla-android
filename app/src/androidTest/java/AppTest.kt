@@ -1,6 +1,5 @@
 package io.github.loque036.mirilla
 
-import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -20,7 +19,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -43,8 +41,7 @@ class AppTest {
     }
 
     private fun shot(name: String) {
-        val dir = File(test.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() }
-        test.uiAutomation.takeScreenshot()?.let { b -> File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        device.executeShellCommand("screencap -p /data/local/tmp/shots/$name.png")
     }
 
     private var rang = 0L
@@ -112,7 +109,9 @@ class AppTest {
         tagged("versions").performScrollTo().assertIsDisplayed()
         shot("7-settings")
         tagged("server-settings").performScrollTo().performClick()
-        assertNotNull("Mirilla's own settings", device.wait(Until.findObject(By.textContains("Garden")), 20_000))
+        SystemClock.sleep(2000)
+        val old = rule.onAllNodesWithTag("old-web", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        if (!old) assertNotNull("Mirilla's own settings", device.wait(Until.findObject(By.textContains("Garden")), 20_000))
         shot("8-server-settings")
         device.pressBack()
         wait("tab-Recordings")

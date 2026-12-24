@@ -4,10 +4,14 @@ set -e
 adb install -g app-debug.apk
 adb install -g app-debug-androidTest.apk
 adb shell settings put system screen_off_timeout 600000
+# Android explains full screen the first time, over the app.
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell mkdir -p /data/local/tmp/shots
 adb logcat -c || true
 result=0
 timeout 480 adb shell am instrument -w -e doorbell "$(cat door.txt)" io.github.loque036.mirilla.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt || result=1
-adb pull /sdcard/Android/data/io.github.loque036.mirilla/files/shots shots || true
+mkdir -p shots
+adb pull /data/local/tmp/shots . || true
 adb logcat -d -s AndroidRuntime:E ExoPlayerImplInternal:E TestRunner:E > shots/log.txt || true
 echo "the doorbell heard $(cat heard.txt 2>/dev/null || echo 0) bytes"
 grep -q "^OK (" result.txt && [ "$result" = 0 ] && [ "$(cat heard.txt)" -gt 30000 ]

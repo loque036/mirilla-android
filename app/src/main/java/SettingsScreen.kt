@@ -136,6 +136,9 @@ private fun missing(context: Context): Set<Missing> = buildSet {
     if (context.getSystemService<PowerManager>()?.isIgnoringBatteryOptimizations(context.packageName) == false) add(Missing.Battery)
 }
 
+/** Mirilla's pages use colours that older ones don't know. */
+private const val OLDEST_WEB = 123
+
 /** One of Mirilla's own pages, for what the app has no screen for. */
 @SuppressLint("SetJavaScriptEnabled") // it is Mirilla's page, and nothing else is opened
 @Composable
@@ -145,6 +148,11 @@ fun WebScreen(page: String, onBack: (() -> Unit)?) {
     if (onBack != null) BackHandler { onBack() }
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         if (onBack != null) FilledTonalIconButton(onBack, Modifier.padding(start = 12.dp, top = 8.dp)) { Icon(Icons.Back, stringResource(R.string.back)) }
+        val version = remember { runCatching { WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toInt() }.getOrNull() ?: 0 }
+        if (version < OLDEST_WEB) {
+            Text(stringResource(R.string.old_web), Modifier.padding(32.dp).testTag("old-web"))
+            return
+        }
         AndroidView(
             factory = { context ->
                 WebView(context).apply {

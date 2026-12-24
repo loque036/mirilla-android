@@ -34,6 +34,8 @@ android {
         warningsAsErrors = false
         // Watching for the doorbell needs a service of its own kind; see the README.
         disable += "BatteryLife"
+        // Allowed for the whole app under compilerOptions, which lint does not see.
+        disable += "UnsafeOptInUsageError"
     }
 }
 
