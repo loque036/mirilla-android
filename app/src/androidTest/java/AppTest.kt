@@ -119,7 +119,10 @@ class AppTest {
         tagged("server-settings").performScrollTo().performClick()
         pause(2000)
         val old = rule.onAllNodesWithTag("old-web", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        if (!old) rule.waitUntil(20_000) { device.hasObject(By.textContains("Garden")) }
+        if (!old) rule.waitUntil(20_000) {
+            // Text on a page without height is found too, but has no size.
+            runCatching { device.findObjects(By.textContains("Garden")).any { it.visibleBounds.height() > 20 && it.visibleBounds.width() > 20 } }.getOrDefault(false)
+        }
         pause(1500)
         shot("8-server-settings")
         device.pressBack()
