@@ -169,9 +169,10 @@ fun WebScreen(page: String, onBack: (() -> Unit)?) {
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
                             request.url.host != s.base.host || request.url.scheme != s.base.scheme || (request.url.port != -1 && request.url.port != s.base.port)
 
-                        // The app has its own menu.
-                        override fun onPageFinished(view: WebView, url: String) =
-                            view.evaluateJavascript("document.querySelector('nav').style.display = 'none'", null)
+                        // The app has its own menu and its own doorbell alert.
+                        override fun onPageFinished(view: WebView, url: String) = view.evaluateJavascript(
+                            "{ const s = new CSSStyleSheet(); s.replaceSync('nav, #ring { display: none !important }'); document.adoptedStyleSheets = [s] }", null,
+                        )
                     }
                     val cookies = CookieManager.getInstance()
                     cookies.setCookie(s.base.toString(), "${Server.COOKIE}=${s.token}; Path=/; HttpOnly; SameSite=Lax" + if (s.base.isHttps) "; Secure" else "") {
