@@ -61,4 +61,5 @@
     <string name="error_talk_refused">The doorbell doesn’t allow talking.</string>
     <string name="error_talk_busy">Somebody else is already talking.</string>
     <string name="error_talk_ended">The conversation was cut off.</string>
+    <string name="versions">App %1$s · Mirilla server %2$s</string>
 </resources>

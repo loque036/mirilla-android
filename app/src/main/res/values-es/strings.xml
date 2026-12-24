@@ -60,4 +60,5 @@
     <string name="error_talk_refused">El timbre no permite hablar.</string>
     <string name="error_talk_busy">Ya está hablando otra persona.</string>
     <string name="error_talk_ended">Se ha cortado la conversación.</string>
+    <string name="versions">App %1$s · Servidor Mirilla %2$s</string>
 </resources>

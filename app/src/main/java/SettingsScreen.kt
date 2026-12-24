@@ -119,6 +119,12 @@ fun SettingsScreen(onServer: () -> Unit) {
                 FilledTonalButton({ app.logout() }, Modifier.testTag("logout")) { Text(stringResource(R.string.log_out)) }
             }
         }
+        val home by app.home.collectAsStateWithLifecycle()
+        val own = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+        Text(
+            stringResource(R.string.versions, own, home?.version.orEmpty().ifEmpty { "–" }), Modifier.padding(horizontal = 20.dp).testTag("versions"),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

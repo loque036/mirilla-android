@@ -60,4 +60,5 @@
     <string name="error_talk_refused">Звънецът не позволява разговор.</string>
     <string name="error_talk_busy">Някой друг вече говори.</string>
     <string name="error_talk_ended">Разговорът прекъсна.</string>
+    <string name="versions">Приложение %1$s · Сървър Mirilla %2$s</string>
 </resources>

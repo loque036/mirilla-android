@@ -60,6 +60,8 @@ data class Home(
     val places: List<Place> = emptyList(),
     val admin: Boolean = false,
     val recordings: Boolean = false,
+    /** Which Mirilla this is. Empty before 0.5.0. */
+    val version: String = "",
 )
 
 @Serializable
