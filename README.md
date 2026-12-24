@@ -4,6 +4,10 @@ The app for [Mirilla](https://github.com/loque036/mirilla), a small recorder for
 
 **Work in progress.** Recordings and Mirilla's settings still open as web pages inside the app.
 
+## Installing
+
+Download the `.apk` file from the [latest release](https://github.com/loque036/mirilla-android/releases/latest) on your phone or tablet and open it. Android asks once whether your browser may install apps. Newer versions are installed the same way, over the old one. You need Mirilla 0.5.0 or newer.
+
 ## Alerts
 
 The app keeps one quiet connection to your Mirilla, so alerts need no Google service and nothing has to be opened to the internet. Away from home it works as far as your phone can reach Mirilla, for example through a VPN. Android shows a permanent, silent notification for this.

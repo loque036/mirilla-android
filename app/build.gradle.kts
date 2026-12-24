@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Goes up with every release. Android compares the number made from it.
+val version = "0.1.0"
+
 android {
     namespace = "io.github.loque036.mirilla"
     compileSdk {
@@ -14,15 +17,24 @@ android {
         applicationId = "io.github.loque036.mirilla"
         minSdk = 29
         targetSdk = 36
-        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "0.1.0"
+        versionCode = version.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10_000 + b * 100 + c }
+        versionName = version
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    // Only the release workflow has the key.
+    val key = System.getenv("SIGNING_FILE")
+    if (key != null) signingConfigs.create("release") {
+        storeFile = file(key)
+        storeType = "pkcs12"
+        storePassword = System.getenv("SIGNING_PASSWORD")
+        keyAlias = "mirilla"
+        keyPassword = System.getenv("SIGNING_PASSWORD")
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Not made smaller, so that it is the same code that the device tests try.
+            isMinifyEnabled = false
+            if (key != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
