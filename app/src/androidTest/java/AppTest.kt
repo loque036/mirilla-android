@@ -51,6 +51,23 @@ class AppTest {
         rule.waitUntil(ms + 20_000) { SystemClock.uptimeMillis() >= end }
     }
 
+    /** The slow emulator's own home screen sometimes stops responding, and says so over everything. */
+    private fun closeOthersMessage(): Boolean {
+        val message = device.findObject(By.textContains("isn't responding"))?.text ?: return false
+        assertTrue(message, !message.contains("Mirilla"))
+        device.findObject(By.text("Close app"))?.click()
+        device.wait(Until.gone(By.textContains("isn't responding")), 5_000)
+        return true
+    }
+
+    private fun back(to: String) {
+        closeOthersMessage()
+        device.pressBack()
+        pause(2000)
+        if (closeOthersMessage()) device.pressBack()
+        wait(to)
+    }
+
     private var rang = 0L
     private fun ring() {
         // Within four seconds it would be the same press.
@@ -95,8 +112,7 @@ class AppTest {
         pause(1000)
         wait("picture-Playing")
         shot("5-full")
-        device.pressBack()
-        wait("back")
+        back(to = "back")
         tagged("back").performClick()
         wait("tab-Settings")
 
@@ -125,17 +141,18 @@ class AppTest {
         }
         pause(1500)
         shot("8-server-settings")
-        device.pressBack()
-        wait("tab-Recordings")
+        back(to = "tab-Recordings")
         tagged("tab-Recordings").performClick()
         pause(4000)
         shot("9-recordings")
 
         // And while it is closed.
+        closeOthersMessage()
         device.pressHome()
         pause(1500)
         ring()
         pause(1500)
+        closeOthersMessage()
         device.openNotification()
         val alert = device.wait(Until.findObject(By.textContains("at the door")), 10_000)
         shot("10-notification")

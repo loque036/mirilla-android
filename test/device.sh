@@ -6,8 +6,6 @@ adb install -g app-debug-androidTest.apk
 adb shell settings put system screen_off_timeout 600000
 # Android explains full screen the first time, over the app.
 adb shell settings put secure immersive_mode_confirmations confirmed
-# The slow home screen of the emulator sometimes "is not responding".
-adb shell settings put global hide_error_dialogs 1
 adb shell mkdir -p /data/local/tmp/shots
 adb logcat -c || true
 result=0
