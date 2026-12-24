@@ -65,13 +65,13 @@ fun LivePicture(
     LaunchedEffect(live, sound) { live?.sound = sound }
     val state by (live?.state ?: waiting).collectAsStateWithLifecycle()
 
-    Box(modifier.clipToBounds().background(Color.Black).testTag("picture-$state"), Alignment.Center) {
+    Box(modifier.clipToBounds().background(Color.Black), Alignment.Center) {
         val own = camera.ownShape
         val shown = camera.shownShape
         val size = if (whole || camera.fit == "whole") Modifier.aspectRatio(own) else Modifier.fillMaxSize()
         AndroidView(
             factory = { TextureView(it).also(onView) },
-            modifier = size.graphicsLayer {
+            modifier = size.testTag("picture-$state").graphicsLayer {
                 if (!whole && camera.fit == "crop") {
                     if (own > shown) scaleX = own / shown else scaleY = shown / own
                 }

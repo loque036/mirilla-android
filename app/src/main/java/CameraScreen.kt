@@ -70,8 +70,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** A camera another part of the app wants to be shown. */
 data class OpenCamera(val camera: String, val talk: Boolean) {
@@ -182,7 +185,7 @@ fun CameraScreen(camera: Camera, all: List<Camera>, onOpen: (String) -> Unit, on
     val buttons = @Composable {
         if (camera.talk) TalkButton(talking)
         IconButton({ sound = !sound }, enabled = camera.info.audio.isNotEmpty()) { Icon(if (sound) Icons.Sound else Icons.Mute, stringResource(if (sound) R.string.sound_on else R.string.sound_off)) }
-        IconButton({ view?.let { save(context, it, camera, shape) } }) { Icon(Icons.Photo, stringResource(R.string.save_picture)) }
+        IconButton({ view?.let { save(context, it, camera, shape) } }, Modifier.testTag("photo")) { Icon(Icons.Photo, stringResource(R.string.save_picture)) }
         IconButton({ full = !full; controls = true }, Modifier.testTag("full")) { Icon(if (full) Icons.Leave else Icons.Full, stringResource(if (full) R.string.leave_full else R.string.full_screen)) }
     }
 
@@ -234,11 +237,16 @@ private fun save(context: Context, view: TextureView, camera: Camera, shape: Flo
         put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
         put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Mirilla")
     }
-    val saved = runCatching {
-        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, about)!!
-        context.contentResolver.openOutputStream(uri)!!.use { picture.compress(Bitmap.CompressFormat.JPEG, 92, it) }
-    }.getOrDefault(false)
-    Toast.makeText(context, if (saved) R.string.picture_saved else R.string.error_server, Toast.LENGTH_SHORT).show()
+    val app = context.app
+    app.scope.launch {
+        val saved = withContext(Dispatchers.IO) {
+            runCatching {
+                val uri = app.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, about)!!
+                app.contentResolver.openOutputStream(uri)!!.use { picture.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            }.getOrDefault(false)
+        }
+        Toast.makeText(app, if (saved) R.string.picture_saved else R.string.error_server, Toast.LENGTH_SHORT).show()
+    }
 }
 
 /** Somebody is at the door. Covers everything else, also the lock screen. */
