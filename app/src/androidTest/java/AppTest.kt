@@ -87,6 +87,11 @@ class AppTest {
         wait(to)
     }
 
+    private fun logIn() {
+        pause(1500) // the keyboard still moves the button
+        tagged("login").performScrollTo().performClick()
+    }
+
     private fun shownTime() = tagged("rec-clock").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
 
     /** Asks the computer to cover the emulator's sensor, see test/device.sh. */
@@ -119,7 +124,7 @@ class AppTest {
         tagged("server").performTextInput("$HOST:8080")
         tagged("name").performTextInput("ana")
         tagged("password").performTextInput("long enough")
-        tagged("login").performScrollTo().performClick()
+        logIn()
         wait("tab-Settings")
         tagged("tab-Settings").performClick()
         wait("listening-true")
@@ -156,12 +161,12 @@ class AppTest {
         tagged("server").performTextInput("$HOST:8080")
         tagged("name").performTextInput("ana")
         tagged("password").performTextInput("wrong password")
-        tagged("login").performScrollTo().performClick()
+        logIn()
         wait("error")
         rule.onNodeWithTag("error").assertTextContains("Wrong user name", substring = true)
         tagged("password").performTextClearance()
         tagged("password").performTextInput("long enough")
-        tagged("login").performScrollTo().performClick()
+        logIn()
 
         wait("picture-Playing", 2)
         pause(1500)
