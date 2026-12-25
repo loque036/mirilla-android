@@ -193,7 +193,7 @@ class LivePlayer private constructor(private val context: Context, private val s
                 val format = error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
                     error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES
                 if (codec && forget()) Unit // the device plays only so many videos: there is room now
-                else if (codec && !format && shown.any { it !== this@LivePlayer && it.state.value == State.Playing }) return wait()
+                else if (codec && !format && shown.any { it !== this@LivePlayer && it.state.value == State.Playing }) return takeTurns()
                 else if (codec && quality == "main" && camera.hasSub) quality = "sub" // for example H.265 on an old tablet
                 else if (codec) state.value = State.Unsupported
                 again()
@@ -258,7 +258,7 @@ class LivePlayer private constructor(private val context: Context, private val s
     }
 
     /** All decoders are taken. Others may need theirs only for a moment longer. */
-    private fun wait() {
+    private fun takeTurns() {
         rest()
         main.postDelayed(::goOn, minOf(2_000L shl minOf(refused++, 4), 30_000L))
     }
