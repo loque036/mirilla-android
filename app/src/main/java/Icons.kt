@@ -28,5 +28,10 @@ object Icons {
     val Photo by icon("Photo", "M4 8h3l2-3h6l2 3h3v11H4z M8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0z")
     val Recordings by icon("Recordings", "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3z M10.500 9.500v5l4-2.500z")
     val Mic by icon("Mic", "M12 3h0a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3v-5a3 3 0 0 1 3 -3z M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3")
+    val Download by icon("Download", "M12 4v11M7 10.500l5 5 5-5M5 20h14")
+    val Play by icon("Play", "M8 5.500v13l11-6.500z")
+    val Pause by icon("Pause", "M8.500 6v12M15.500 6v12")
+    val Earlier by icon("Earlier", "M18 6l-9 6 9 6zM6 6v12")
+    val Later by icon("Later", "M6 6l9 6-9 6zM18 6v12")
     val Bell by icon("Bell", "M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 21h4")
 }

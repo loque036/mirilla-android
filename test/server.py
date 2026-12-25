@@ -28,4 +28,6 @@ api("POST", "/api/setup", {"name": "ana", "password": "long enough"})
 api("POST", "/api/cameras", {"name": "Pretend", "tz": "Europe/Madrid", "main": "rtsp://camera:8554/one"})
 garden = api("POST", "/api/cameras", {"name": "Garden", "tz": "Europe/Sofia", "main": "rtsp://camera:8554/two", "sub": "rtsp://camera:8554/one", "doorbell": door, "talkPassword": "tapo password"})
 api("PUT", f"/api/cameras/{garden['id']}/recording", {"record": True, "sensitivity": 9})
+# Short files, so that some are finished when the tests want to watch them.
+api("PUT", "/api/recording", {"days": 14, "before": 5, "after": 10, "minutes": 1, "size": "original"})
 open("door.txt", "w").write(door)

@@ -1,6 +1,8 @@
 package io.github.loque036.mirilla
 
 import android.os.SystemClock
+import android.provider.MediaStore
+import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -9,13 +11,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -38,13 +44,15 @@ class AppTest {
     private fun wait(tag: String, n: Int = 1, seconds: Int = 40) = try {
         rule.waitUntil(seconds * 1000L) { rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size >= n }
     } catch (e: Throwable) {
+        Log.e("TestRunner", "the first problem", e) // a crash while closing the app would hide it
         shot("problem")
         throw AssertionError("never saw $n of $tag", e)
     }
 
-    private fun waitFor(what: String, there: () -> Boolean) = try {
-        rule.waitUntil(30_000, there)
+    private fun waitFor(what: String, seconds: Int = 30, there: () -> Boolean) = try {
+        rule.waitUntil(seconds * 1000L, there)
     } catch (e: Throwable) {
+        Log.e("TestRunner", "the first problem", e) // a crash while closing the app would hide it
         shot("problem")
         throw AssertionError("never saw $what", e)
     }
@@ -75,6 +83,8 @@ class AppTest {
         if (closeOthersMessage()) device.pressBack()
         wait(to)
     }
+
+    private fun shownTime() = tagged("rec-clock").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
 
     private var rang = 0L
     private fun ring() {
@@ -170,8 +180,44 @@ class AppTest {
         shot("8-server-settings")
         back(to = "tab-Recordings")
         tagged("tab-Recordings").performClick()
-        pause(4000)
+        wait("movement")
+        wait("video-true")
         shot("9-recordings")
+        var before = shownTime()
+        tagged("play-false").performClick()
+        wait("play-true")
+        pause(3000)
+        assertNotEquals("it plays", before, shownTime())
+        tagged("play-true").performClick()
+        wait("play-false")
+        before = shownTime()
+        tagged("strip").performTouchInput { swipeRight(centerX, centerX + 100) }
+        pause(500)
+        assertNotEquals("the tape moves", before, shownTime())
+        tagged("day-bar").performTouchInput { down(center) }
+        pause(1500)
+        shot("9-touching")
+        tagged("day-bar").performTouchInput { up() }
+        rule.onAllNodesWithTag("movement", useUnmergedTree = true)[0].performClick()
+        wait("play-true")
+        wait("video-true")
+        tagged("full").performClick()
+        pause(1500)
+        shot("9-full")
+        back(to = "tab-Recordings")
+        tagged("save").performClick()
+        wait("save-dialog")
+        shot("9-saving")
+        tagged("save-go").performClick()
+        waitFor("the end of saving", 90) { rule.onAllNodesWithTag("save-dialog", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+        test.targetContext.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Video.Media.SIZE), null, null, null)!!.use {
+            assertTrue("a saved video", it.moveToFirst() && it.getLong(0) > 10_000)
+        }
+        // The second time it is there at once.
+        tagged("tab-Settings").performClick()
+        wait("versions")
+        tagged("tab-Recordings").performClick()
+        wait("video-true", seconds = 5)
 
         // And while it is closed.
         closeOthersMessage()

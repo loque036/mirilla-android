@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Color
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -14,32 +15,38 @@ import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,6 +61,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 
 @Composable
 private fun Card(content: @Composable () -> Unit) = Surface(Modifier.fillMaxWidth(), RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surfaceContainer) {
@@ -85,11 +93,7 @@ fun SettingsScreen(onServer: () -> Unit) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { looked++ }
     val open = { action: String -> runCatching { context.startActivity(Intent(action, Uri.parse("package:${context.packageName}"))) } }
 
-    Column(
-        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).wrapContentWidth(Alignment.Start).widthIn(max = 720.dp).padding(16.dp),
-        Arrangement.spacedBy(14.dp),
-    ) {
-        Text(stringResource(R.string.settings), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+    val first = @Composable {
         Card {
             Line(stringResource(R.string.alerts), stringResource(R.string.alerts_note)) {
                 Switch(alerts, { app.setAlerts(it) }, Modifier.testTag("alerts"))
@@ -111,6 +115,8 @@ fun SettingsScreen(onServer: () -> Unit) {
                 }
             }
         }
+    }
+    val second = @Composable {
         Card {
             Line(stringResource(R.string.server_settings), stringResource(R.string.server_settings_note)) {
                 FilledTonalButton(onServer, Modifier.testTag("server-settings")) { Text(stringResource(R.string.open)) }
@@ -128,6 +134,20 @@ fun SettingsScreen(onServer: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    val gap = Arrangement.spacedBy(14.dp)
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
+        val two = maxWidth >= 720.dp
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(), gap) {
+            Text(stringResource(R.string.settings), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            if (two) Row(horizontalArrangement = gap) {
+                Column(Modifier.weight(1f), gap) { first() }
+                Column(Modifier.weight(1f), gap) { second() }
+            } else {
+                first()
+                second()
+            }
+        }
+    }
 }
 
 private enum class Missing { Notifications, FullScreen, Battery }
@@ -141,47 +161,97 @@ private fun missing(context: Context): Set<Missing> = buildSet {
 /** Mirilla's pages use colours that older ones don't know. */
 private const val OLDEST_WEB = 123
 
-/** One of Mirilla's own pages, for what the app has no screen for. */
-@SuppressLint("SetJavaScriptEnabled") // it is Mirilla's page, and nothing else is opened
+/** Mirilla's own pages, for what the app has no screen for. Loaded early, so that they open at once. */
+@Stable
+class WebPages(private val server: Server) {
+    private var view: WebView? = null
+    var ready by mutableStateOf(false)
+        private set
+
+    /** The page, which goes on loading if nobody sees it yet. */
+    @SuppressLint("SetJavaScriptEnabled") // it is Mirilla's page, and nothing else is opened
+    fun open(context: Context, page: String): WebView {
+        val url = server.base.newBuilder().fragment(page).build().toString()
+        view?.let {
+            if (it.url != url) it.loadUrl(url) // only the part after #, so nothing loads again
+            return it
+        }
+        return WebView(context).apply {
+            view = this
+            // Without this the page is told that the screen has no height.
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            setBackgroundColor(Color.TRANSPARENT)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.allowContentAccess = false
+            settings.allowFileAccess = false
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+                    request.url.host != server.base.host || request.url.scheme != server.base.scheme || (request.url.port != -1 && request.url.port != server.base.port)
+
+                // The app has its own menu and its own doorbell alert.
+                override fun onPageFinished(view: WebView, url: String) = view.evaluateJavascript(
+                    "{ const s = new CSSStyleSheet(); s.replaceSync('nav, #ring { display: none !important }'); document.adoptedStyleSheets = [s] }",
+                ) { ready = true }
+            }
+            val cookies = CookieManager.getInstance()
+            cookies.setCookie(server.base.toString(), "${Server.COOKIE}=${server.token}; Path=/; HttpOnly; SameSite=Lax" + if (server.base.isHttps) "; Secure" else "") {
+                if (view === this) loadUrl(url)
+            }
+        }
+    }
+
+    /** Nobody sees it: no work until it is opened again. */
+    fun rest() {
+        (view?.parent as? ViewGroup)?.removeView(view)
+        view?.onPause()
+    }
+
+    fun close() {
+        rest()
+        view?.destroy()
+        view = null
+        ready = false
+    }
+}
+
+private val webVersion by lazy { runCatching { WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toInt() }.getOrNull() ?: 0 }
+
+/** Has the pages ready before somebody opens one, once the screen itself is there. */
 @Composable
-fun WebScreen(page: String, onBack: (() -> Unit)?) {
-    val server by LocalContext.current.app.server.collectAsStateWithLifecycle()
-    val s = server ?: return
-    if (onBack != null) BackHandler { onBack() }
+fun Prepare(pages: WebPages) {
+    val context = LocalContext.current
+    LaunchedEffect(pages) {
+        delay(400)
+        if (webVersion >= OLDEST_WEB) pages.open(context, "settings")
+    }
+}
+
+@Composable
+fun WebScreen(pages: WebPages, page: String, onBack: () -> Unit) {
+    BackHandler { onBack() }
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        if (onBack != null) FilledTonalIconButton(onBack, Modifier.padding(start = 12.dp, top = 8.dp)) { Icon(Icons.Back, stringResource(R.string.back)) }
-        val version = remember { runCatching { WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toInt() }.getOrNull() ?: 0 }
-        if (version < OLDEST_WEB) {
+        FilledTonalIconButton(onBack, Modifier.padding(start = 12.dp, top = 8.dp)) { Icon(Icons.Back, stringResource(R.string.back)) }
+        if (webVersion < OLDEST_WEB) {
             Text(stringResource(R.string.old_web), Modifier.padding(32.dp).testTag("old-web"))
             return
         }
-        AndroidView(
-            factory = { context ->
-                WebView(context).apply {
-                    // Without this the page is told that the screen has no height.
-                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = false
-                    settings.allowContentAccess = false
-                    settings.allowFileAccess = false
-                    webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
-                            request.url.host != s.base.host || request.url.scheme != s.base.scheme || (request.url.port != -1 && request.url.port != s.base.port)
-
-                        // The app has its own menu and its own doorbell alert.
-                        override fun onPageFinished(view: WebView, url: String) = view.evaluateJavascript(
-                            "{ const s = new CSSStyleSheet(); s.replaceSync('nav, #ring { display: none !important }'); document.adoptedStyleSheets = [s] }", null,
-                        )
+        Box(Modifier.fillMaxSize(), Alignment.Center) {
+            // A box of its own, because Mirilla's page is only borrowed.
+            AndroidView(
+                factory = { context ->
+                    FrameLayout(context).apply {
+                        val web = pages.open(context, page)
+                        (web.parent as? ViewGroup)?.removeView(web)
+                        addView(web)
+                        web.onResume()
                     }
-                    val cookies = CookieManager.getInstance()
-                    cookies.setCookie(s.base.toString(), "${Server.COOKIE}=${s.token}; Path=/; HttpOnly; SameSite=Lax" + if (s.base.isHttps) "; Secure" else "") {
-                        loadUrl(s.base.newBuilder().fragment(page).build().toString())
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxSize().testTag("web"),
-            onRelease = { it.destroy() },
-        )
+                },
+                modifier = Modifier.fillMaxSize().testTag("web"),
+                onRelease = { pages.rest() },
+            )
+            if (!pages.ready) LoadingIndicator()
+        }
     }
 }

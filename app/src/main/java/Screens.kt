@@ -53,6 +53,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -176,7 +177,11 @@ private fun Main() {
     val snack = remember { SnackbarHostState() }
     var tab by rememberSaveable { mutableStateOf(Tab.Live) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    var web by rememberSaveable { mutableStateOf(false) }
+    var web by rememberSaveable { mutableStateOf<String?>(null) } // one of Mirilla's own pages
+    val rec = remember { Recordings() }
+    val server by app.server.collectAsStateWithLifecycle()
+    val pages = remember(server) { server?.let(::WebPages) }
+    DisposableEffect(pages) { onDispose { pages?.close() } }
     // Kept here, to come back from a camera to the same place.
     var place by rememberSaveable { mutableStateOf("") }
     val grid = rememberLazyGridState()
@@ -184,7 +189,7 @@ private fun Main() {
     LaunchedEffect(goTo) {
         goTo?.let {
             open = it.camera
-            web = false
+            web = null
         }
     }
 
@@ -212,11 +217,12 @@ private fun Main() {
         CameraScreen(camera, h.cameras, { open = it }, { open = null; OpenCamera.wanted.value = null }, goTo?.takeIf { it.camera == camera.id && it.talk } != null)
         return
     }
-    if (web) {
-        WebScreen("settings") { web = false }
+    web?.let { page ->
+        if (pages != null) WebScreen(pages, page) { web = null }
         return
     }
     BackHandler(tab != Tab.Live) { tab = Tab.Live }
+    val full = tab == Tab.Recordings && rec.full
     val tabs = Tab.entries.filter { it != Tab.Recordings || h?.recordings != false }
     val icon = { t: Tab -> when (t) { Tab.Live -> Icons.Live; Tab.Recordings -> Icons.Recordings; Tab.Settings -> Icons.Settings } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -225,13 +231,13 @@ private fun Main() {
             snackbarHost = { SnackbarHost(snack) },
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                if (!wide) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                if (!wide && !full) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     tabs.forEach { t -> NavigationBarItem(t == tab, { tab = t }, { Icon(icon(t), null) }, Modifier.testTag("tab-$t"), label = { Text(stringResource(t.title)) }) }
                 }
             },
         ) { inside ->
-            Row(Modifier.fillMaxSize().padding(bottom = if (wide) 0.dp else inside.calculateBottomPadding())) {
-                if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.background) {
+            Row(Modifier.fillMaxSize().padding(bottom = if (wide || full) 0.dp else inside.calculateBottomPadding())) {
+                if (wide && !full) NavigationRail(containerColor = MaterialTheme.colorScheme.background) {
                     Spacer(Modifier.weight(1f))
                     tabs.forEach { t -> NavigationRailItem(t == tab, { tab = t }, { Icon(icon(t), null) }, Modifier.testTag("tab-$t"), label = { Text(stringResource(t.title)) }) }
                     Spacer(Modifier.weight(1f))
@@ -239,8 +245,11 @@ private fun Main() {
                 Box(Modifier.weight(1f).fillMaxSize()) {
                     when (tab) {
                         Tab.Live -> LiveScreen(h, wide, grid, place, { place = it }) { open = it }
-                        Tab.Recordings -> WebScreen("recordings", null)
-                        Tab.Settings -> SettingsScreen { web = true }
+                        Tab.Recordings -> server?.let { s -> h?.let { RecordingsScreen(s, it, rec, wide) { web = "recordings/settings" } } }
+                        Tab.Settings -> {
+                            pages?.let { Prepare(it) }
+                            SettingsScreen { web = "settings" }
+                        }
                     }
                 }
             }

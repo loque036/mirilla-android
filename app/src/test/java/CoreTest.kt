@@ -38,6 +38,31 @@ class CoreTest {
     }
 
     @Test
+    fun recordings() {
+        val d = json.decodeFromString<Clips>("""{"from":0,"to":86400000,"clips":[
+            {"camera":"a","start":900000,"length":60000,"size":5,"always":true,"moves":[[0,4000],[30000,35000]]},
+            {"camera":"a","start":600000,"length":300000,"size":5,"always":true,"moves":[[290000,299000]]},
+            {"camera":"b","start":700000,"length":10000,"size":5}]}""")
+        val t = Track(d, "a")
+        // What goes on in the next file is one movement.
+        assertEquals(listOf(890_000L to 904_000L, 930_000L to 935_000L), t.moves.map { it.at to it.end })
+        assertEquals("clips/a/900000/picture?at=32", t.moves[1].picture)
+        assertEquals(listOf(Span(600_000, 960_000)), t.dayFilmed)
+        assertEquals(listOf(Span(890_000, 935_000)), t.dayMoving)
+        assertEquals(900_000L, t.clipAt(900_000)?.start)
+        assertNull(t.clipAt(960_000))
+        assertEquals(887_000L, t.next(0, true))
+        assertEquals(927_000L, t.next(887_000, true))
+        assertEquals(887_000L, t.next(927_000, false))
+        assertNull(t.next(927_000, true))
+        assertEquals(887_000L, t.touched(880_000, 30_000))
+        assertEquals(700_000L, t.touched(700_000, 30_000))
+        assertEquals(3, movements(d.clips).size)
+        assertEquals(listOf(700_000L), Track(d, "b").moves.map { it.at })
+        assertEquals("clips/a/600000/picture?at=10", d.clips[1].picture(612_000))
+    }
+
+    @Test
     fun soundSurvives() {
         fun back(b: Byte): Int {
             val a = b.toInt() and 0xFF xor 0x55

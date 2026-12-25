@@ -15,6 +15,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -37,6 +38,8 @@ data class Camera(
     val fit: String = "",
     val moving: Boolean = false,
     val talk: Boolean = false,
+    val record: Boolean = false,
+    val always: Boolean = false,
 ) {
     /** Width divided by height, as the camera sends it. */
     val ownShape get() = if (info.width > 0 && info.height > 0) info.width.toFloat() / info.height else 16f / 9
@@ -87,6 +90,32 @@ class Server(val base: HttpUrl, val token: String) {
     suspend fun get(path: String): String = send(request(path).build()).first
 
     suspend fun home(): Home = json.decodeFromString(get("cameras"))
+
+    /** What happened on a day, in the time zone of the camera. */
+    suspend fun clips(day: String, zone: String, camera: String): Clips {
+        val url = base.newBuilder().addQueryParameter("day", day).addQueryParameter("zone", zone).addQueryParameter("camera", camera).build()
+        return json.decodeFromString(get("clips?${url.encodedQuery}"))
+    }
+
+    suspend fun post(path: String, body: JsonObject): JsonObject = json.decodeFromString(send(request(path).post(json.encodeToString(body).toRequestBody(JSON)).build()).first)
+
+    suspend fun delete(path: String) {
+        send(request(path).delete().build())
+    }
+
+    /** Gives a file to [use], away from the main thread. */
+    suspend fun <T> file(path: String, use: (Response) -> T): T = withContext(Dispatchers.IO) {
+        try {
+            patient.newCall(request(path).build()).execute().use { r ->
+                if (!r.isSuccessful) throw Refused(errorIn(r.body.string()) ?: "server")
+                use(r)
+            }
+        } catch (e: Refused) {
+            throw e
+        } catch (_: IOException) {
+            throw Refused("offline")
+        }
+    }
 
     suspend fun logout() {
         send(request("logout").post(EMPTY).build())

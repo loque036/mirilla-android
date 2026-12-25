@@ -110,14 +110,8 @@ fun LivePicture(
     val drawn by (live?.drawn ?: never).collectAsStateWithLifecycle()
 
     Box(modifier.clipToBounds().background(Color.Black), Alignment.Center) {
-        val own = camera.ownShape
-        val shown = camera.shownShape
-        val size = if (whole || camera.fit == "whole") Modifier.aspectRatio(own) else Modifier.fillMaxSize()
-        val placed = size.graphicsLayer {
-            if (!whole && camera.fit == "crop") {
-                if (own > shown) scaleX = own / shown else scaleY = shown / own
-            }
-        }
+        val size = if (whole || camera.fit == "whole") Modifier.aspectRatio(camera.ownShape) else Modifier.fillMaxSize()
+        val placed = size.cropped(camera, whole)
         AndroidView({ view.also(onView) }, placed.testTag("picture-$state"))
         val still = if (drawn || state == LivePlayer.State.Unsupported) null else Stills.of(camera.id)
         if (still != null) Image(still, null, placed, contentScale = ContentScale.FillBounds, alpha = if (state == LivePlayer.State.Playing) 1f else .6f)
@@ -133,6 +127,15 @@ fun LivePicture(
             LoadingIndicator(color = Color.White)
         }
         over()
+    }
+}
+
+/** Cuts off what doesn't fit, for a camera that is set to that. */
+fun Modifier.cropped(camera: Camera, whole: Boolean = false) = graphicsLayer {
+    val own = camera.ownShape
+    val shown = camera.shownShape
+    if (!whole && camera.fit == "crop") {
+        if (own > shown) scaleX = own / shown else scaleY = shown / own
     }
 }
 
