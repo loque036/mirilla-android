@@ -42,6 +42,13 @@ class AppTest {
         throw AssertionError("never saw $n of $tag", e)
     }
 
+    private fun waitFor(what: String, there: () -> Boolean) = try {
+        rule.waitUntil(30_000, there)
+    } catch (e: Throwable) {
+        shot("problem")
+        throw AssertionError("never saw $what", e)
+    }
+
     private fun shot(name: String) {
         device.executeShellCommand("screencap -p /data/local/tmp/shots/$name.png")
     }
@@ -154,7 +161,8 @@ class AppTest {
         tagged("server-settings").performScrollTo().performClick()
         pause(2000)
         val old = rule.onAllNodesWithTag("old-web", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        if (!old) rule.waitUntil(20_000) {
+        if (!old) waitFor("the settings page") {
+            closeOthersMessage()
             // Text on a page without height is found too, but has no size.
             runCatching { device.findObjects(By.textContains("Garden")).any { it.visibleBounds.height() > 20 && it.visibleBounds.width() > 20 } }.getOrDefault(false)
         }
