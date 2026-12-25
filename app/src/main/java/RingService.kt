@@ -163,6 +163,7 @@ class RingService : Service() {
         .setSmallIcon(R.drawable.ic_bell)
         .setContentTitle(getString(R.string.waiting_title))
         .setPriority(NotificationCompat.PRIORITY_MIN)
+        .setGroup(QUIET)
         .setOngoing(true)
         .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
         .build()
@@ -190,6 +191,7 @@ class RingService : Service() {
                 .setContentTitle(app.getString(R.string.missed_title))
                 .setContentText("${ring.name} · ${shortTime(at, ZoneId.systemDefault().id)}")
                 .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
+                .setGroup("${ring.camera}/${ring.at}") // or Android puts it together with the quiet one
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setWhen(at)
                 .setShowWhen(true)

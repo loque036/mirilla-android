@@ -1,8 +1,8 @@
 # Mirilla for Android
 
-The app for [Mirilla](https://github.com/loque036/mirilla), a small recorder for home cameras: live pictures, talking to visitors, and an alert when somebody rings the doorbell. For phones and tablets with Android 10 or newer, in English, Spanish and Bulgarian.
+The app for [Mirilla](https://github.com/loque036/mirilla), a small recorder for home cameras: live pictures, recordings on a timeline, talking to visitors, and an alert when somebody rings the doorbell. For phones and tablets with Android 10 or newer, in English, Spanish and Bulgarian.
 
-**Work in progress.** Recordings and Mirilla's settings still open as web pages inside the app.
+**Work in progress.** Cameras, places and users are still set up on Mirilla's web page, which opens inside the app.
 
 ## Installing
 
@@ -11,6 +11,8 @@ Download the `.apk` file from the [latest release](https://github.com/loque036/m
 ## Alerts
 
 The app keeps one quiet connection to your Mirilla, so alerts need no Google service and nothing has to be opened to the internet. Away from home it works as far as your phone can reach Mirilla, for example through a VPN. Android shows a permanent, silent notification for this.
+
+A ring shows the camera, also over the lock screen, for one minute. If nobody reacts, a notification stays that opens the recording. In a pocket the screen stays dark until you take the phone out.
 
 ## Building
 

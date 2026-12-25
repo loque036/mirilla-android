@@ -82,8 +82,8 @@ class App : Application() {
         val s = Server.login(address, name, password)
         saved.edit { putString("server", s.base.toString()).putString("token", s.token) }
         lastAddress = s.base.toString()
+        // This ends the login screen, and with it what it still does: nothing may wait after it.
         server.value = s
-        refresh()
         RingService.sync(this)
     }
 
