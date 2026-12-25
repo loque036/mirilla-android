@@ -1,6 +1,7 @@
 package io.github.loque036.mirilla
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -57,7 +58,7 @@ class RingService : Service() {
         super.onCreate()
         ServiceCompat.startForeground(this, QUIET_ID, quiet(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE.takeIf { android.os.Build.VERSION.SDK_INT >= 34 } ?: 0)
         getSystemService<ConnectivityManager>()?.registerDefaultNetworkCallback(watcher)
-        scope.launch { app.ring.collect { if (it == null) letGo() } }
+        scope.launch { app.ring.collect { if (it == null) { letGo(); if (awake?.isHeld == true) awake?.release() } } }
         scope.launch { app.server.collectLatest { if (it != null) listen(it) } }
     }
 
@@ -72,6 +73,10 @@ class RingService : Service() {
             ?.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "mirilla:pocket")?.apply { setReferenceCounted(false) }
     }
 
+    private val awake by lazy {
+        getSystemService<PowerManager>()?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mirilla:ring")?.apply { setReferenceCounted(false) }
+    }
+
     // Not lit up in the pocket at the end, either.
     private fun letGo() {
         if (pocket?.isHeld == true) pocket?.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
@@ -81,6 +86,7 @@ class RingService : Service() {
         getSystemService<ConnectivityManager>()?.unregisterNetworkCallback(watcher)
         call?.cancel()
         letGo()
+        if (awake?.isHeld == true) awake?.release()
         scope.cancel()
         app.listening.value = false
         super.onDestroy()
@@ -123,6 +129,8 @@ class RingService : Service() {
     private fun rang(ring: Ring) {
         if (app.ring.value?.at == ring.at || ring.at <= lastRing) return // told again after connecting again
         lastRing = ring.at
+        // Awake until it is clear whether somebody reacts.
+        awake?.acquire(app.patience + 5_000)
         app.rang(ring)
         if (MainActivity.visible) return RingSound.play(this)
         // Only for a phone that slept: somebody who uses it may cover the sensor.
@@ -130,6 +138,7 @@ class RingService : Service() {
         show(ring)
     }
 
+    @SuppressLint("MissingPermission") // see mayNotify
     private fun show(ring: Ring) {
         if (!mayNotify(this)) return
         val open = MainActivity.ringIntent(this, ring)
@@ -171,6 +180,7 @@ class RingService : Service() {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
         /** Stays until somebody looks at it. The time is this device's own. */
+        @SuppressLint("MissingPermission") // see mayNotify
         fun missed(app: App, ring: Ring) {
             NotificationManagerCompat.from(app).cancel(RING_ID)
             if (!mayNotify(app)) return

@@ -11,15 +11,17 @@ adb logcat -c || true
 # The test asks for the sensor of the emulator to be covered, as in a pocket.
 adb logcat -v raw -s MirillaTest:E | while read -r what; do
   case "$what" in
-    cover) adb emu sensor set proximity 0 ;;
-    uncover) adb emu sensor set proximity 5 ;;
+    cover) adb emu sensor set proximity 0 </dev/null ;;
+    uncover) adb emu sensor set proximity 1 </dev/null ;;
   esac
-done &
+done > covers.txt 2>&1 &
 result=0
-timeout 480 adb shell am instrument -w -e doorbell "$(cat door.txt)" io.github.loque036.mirilla.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt || result=1
+timeout 480 adb shell am instrument -w -e class "io.github.loque036.mirilla.AppTest#${1:-everything}" -e doorbell "$(cat door.txt)" io.github.loque036.mirilla.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt || result=1
 mkdir -p shots
+cp covers.txt shots/ || true
 adb pull /data/local/tmp/shots . || true
-adb logcat -d -s AndroidRuntime:E ExoPlayerImplInternal:E TestRunner:E > shots/log.txt || true
+adb logcat -d -s MirillaTest:E AndroidRuntime:E ExoPlayerImplInternal:E TestRunner:E > shots/log.txt || true
 docker logs mirilla 2>&1 | tail -15
 echo "the doorbell heard $(cat heard.txt 2>/dev/null || echo 0) bytes"
-grep -q "^OK (" result.txt && [ "$result" = 0 ] && [ "$(cat heard.txt)" -gt 30000 ]
+grep -q "^OK (" result.txt && [ "$result" = 0 ] || exit 1
+[ "${1:-everything}" != everything ] || [ "$(cat heard.txt)" -gt 30000 ]

@@ -90,7 +90,13 @@ class AppTest {
     /** Asks the computer to cover the emulator's sensor, see test/device.sh. */
     private fun near(yes: Boolean) {
         Log.e("MirillaTest", if (yes) "cover" else "uncover")
-        pause(3000)
+        pause(4000)
+    }
+
+    private fun tell(what: String) {
+        val power = device.executeShellCommand("dumpsys power").lines() + device.executeShellCommand("dumpsys display").lines()
+        val sensor = device.executeShellCommand("dumpsys sensorservice").lines().filter { "roximity" in it }.take(8)
+        Log.e("TestRunner", what + "\n" + (power.filter { "mWakefulness=" in it || "PROXIMITY" in it || "roximity" in it || "Display Power: state" in it }.take(24) + sensor).joinToString("\n") { it.trim() })
     }
 
     private fun lit() = device.executeShellCommand("dumpsys power").contains("Display Power: state=ON")
@@ -102,6 +108,43 @@ class AppTest {
         rang = SystemClock.uptimeMillis()
         val b = "mirilla ring $doorbell".toByteArray()
         DatagramSocket().use { it.send(DatagramPacket(b, b.size, InetAddress.getByName(HOST), 20005)) }
+    }
+
+    /** A phone that sleeps in a pocket rings, but stays dark until it is taken out. */
+    @Test
+    fun pocket() {
+        wait("server")
+        tagged("server").performTextClearance()
+        tagged("server").performTextInput("$HOST:8080")
+        tagged("name").performTextInput("ana")
+        tagged("password").performTextInput("long enough")
+        tagged("login").performScrollTo().performClick()
+        wait("tab-Settings")
+        tagged("tab-Settings").performClick()
+        wait("listening-true")
+        assertTrue("this device can tell", test.targetContext.getSystemService(PowerManager::class.java).isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK))
+        val seen = ArrayList<Boolean>()
+        for (pocket in listOf(false, true)) {
+            near(pocket)
+            device.sleep()
+            pause(3000)
+            tell("asleep")
+            ring()
+            pause(6000)
+            tell("rang, in a pocket: $pocket")
+            seen += lit()
+            if (pocket) {
+                near(false)
+                tell("taken out")
+                seen += lit()
+            }
+            wait("ring", seconds = 10)
+            tagged("ring-close").performClick()
+            device.wakeUp()
+            device.executeShellCommand("wm dismiss-keyguard")
+            pause(2000)
+        }
+        assertEquals("lit without a pocket, in it, and taken out", listOf(true, false, true), seen)
     }
 
     @Test
@@ -261,28 +304,6 @@ class AppTest {
         wait("video-true")
         shot("12-missed-open")
         app.patience = 60_000
-
-        // A phone that sleeps in a pocket rings, but stays dark until it is taken out.
-        if (test.targetContext.getSystemService(PowerManager::class.java).isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
-            for (pocket in listOf(true, false)) {
-                near(pocket)
-                device.sleep()
-                pause(3000)
-                ring()
-                pause(5000)
-                assertEquals("in a pocket: $pocket", !pocket, lit())
-                if (pocket) {
-                    near(false)
-                    pause(3000)
-                    assertTrue("lit when taken out", lit())
-                }
-                wait("ring", seconds = 10)
-                tagged("ring-close").performClick()
-                device.wakeUp()
-                device.executeShellCommand("wm dismiss-keyguard")
-                pause(2000)
-            }
-        } else Log.e("TestRunner", "this device can't tell a pocket")
 
         wait("tab-Settings")
         tagged("tab-Settings").performClick()

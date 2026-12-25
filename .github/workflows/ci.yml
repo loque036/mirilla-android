@@ -40,8 +40,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: phone, api: 35, profile: pixel_6 }
-          - { name: tablet, api: 30, profile: pixel_c }
+          - { name: phone, api: 35, profile: pixel_6, test: everything }
+          - { name: tablet, api: 30, profile: pixel_c, test: everything }
+          - { name: pocket, api: 35, profile: pixel_6, test: pocket }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -65,7 +66,7 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: sh test/device.sh
+          script: sh test/device.sh ${{ matrix.test }}
       - uses: actions/upload-artifact@v5
         if: always()
         with:
