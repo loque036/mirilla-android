@@ -39,14 +39,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -333,10 +331,8 @@ private fun Movements(server: Server, home: Home, rec: Recordings, modifier: Mod
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Text(if (rec.track == null) "" else stringResource(R.string.movements, rec.list.size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            SingleChoiceSegmentedButtonRow {
-                SegmentedButton(!rec.all, { rec.all = false }, SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { Text(stringResource(R.string.this_camera), maxLines = 1, softWrap = false) }
-                SegmentedButton(rec.all, { rec.all = true }, SegmentedButtonDefaults.itemShape(1, 2), Modifier.testTag("rec-all"), icon = {}) { Text(stringResource(R.string.all_cameras), maxLines = 1, softWrap = false) }
-            }
+            FilterChip(!rec.all, { rec.all = false }, { Text(stringResource(R.string.this_camera), maxLines = 1) })
+            FilterChip(rec.all, { rec.all = true }, { Text(stringResource(R.string.all_cameras), maxLines = 1) }, Modifier.testTag("rec-all"))
         }
         if (rec.track != null && rec.list.isEmpty()) {
             val why = if (home.cameras.none { it.record }) R.string.nothing_records else if (rec.track!!.clips.isEmpty()) R.string.no_recordings else R.string.no_movement
