@@ -1,9 +1,11 @@
 package io.github.loque036.mirilla
 
+import android.hardware.display.DisplayManager
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
+import android.view.Display
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -94,12 +96,11 @@ class AppTest {
     }
 
     private fun tell(what: String) {
-        val power = device.executeShellCommand("dumpsys power").lines() + device.executeShellCommand("dumpsys display").lines()
-        val sensor = device.executeShellCommand("dumpsys sensorservice").lines().filter { "roximity" in it }.take(8)
-        Log.e("TestRunner", what + "\n" + (power.filter { "mWakefulness=" in it || "PROXIMITY" in it || "roximity" in it || "Display Power: state" in it }.take(24) + sensor).joinToString("\n") { it.trim() })
+        val why = device.executeShellCommand("dumpsys display").lines().filter { "mProximity=" in it || "mScreenOffBecauseOfProximity" in it }
+        Log.e("TestRunner", "$what, lit: ${lit()} " + why.joinToString(" ") { it.trim() })
     }
 
-    private fun lit() = device.executeShellCommand("dumpsys power").contains("Display Power: state=ON")
+    private fun lit() = test.targetContext.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).state == Display.STATE_ON
 
     private var rang = 0L
     private fun ring() {
