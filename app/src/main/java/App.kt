@@ -59,6 +59,8 @@ class App : Application() {
         server.value = null
         home.value = null
         ring.value = null
+        LivePlayer.forget()
+        Stills.forget()
         RingService.sync(this)
         if (tell && old != null) scope.launch { runCatching { old.logout() } }
     }

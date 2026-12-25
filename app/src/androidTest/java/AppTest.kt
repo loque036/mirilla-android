@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -95,6 +96,24 @@ class AppTest {
         wait("picture-Playing", 2)
         pause(1500)
         shot("2-live")
+
+        // Coming back soon finds the same videos, still running.
+        val made = LivePlayer.made
+        tagged("tab-Settings").performClick()
+        wait("versions")
+        pause(3000)
+        tagged("tab-Live").performClick()
+        wait("picture-Playing", 2, seconds = 3)
+        shot("2-live-again")
+        assertEquals("connected again", made, LivePlayer.made)
+        device.pressHome()
+        pause(3000)
+        closeOthersMessage()
+        device.executeShellCommand("am start -n io.github.loque036.mirilla/.MainActivity")
+        pause(2000)
+        wait("picture-Playing", 2, seconds = 5)
+        shot("2-live-from-home")
+        assertEquals("connected again after leaving the app", made, LivePlayer.made)
 
         rule.onAllNodesWithTag("camera", useUnmergedTree = true)[1].performClick()
         wait("back")

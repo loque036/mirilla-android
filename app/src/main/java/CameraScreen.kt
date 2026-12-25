@@ -64,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -266,7 +267,11 @@ fun RingScreen(ring: Ring) {
         while (talking.state != Talk.State.Off) delay(1_000)
         close()
     }
-    LaunchedEffect(talking.state) { if (talking.state != Talk.State.Off) RingSound.stop() }
+    LaunchedEffect(talking.state) {
+        if (talking.state == Talk.State.Off) return@LaunchedEffect
+        RingSound.stop()
+        NotificationManagerCompat.from(app).cancel(RingService.RING_ID) // it rings too
+    }
     Surface(Modifier.fillMaxSize().testTag("ring"), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
             Text(stringResource(R.string.ring_title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)

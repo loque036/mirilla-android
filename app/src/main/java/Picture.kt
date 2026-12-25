@@ -1,6 +1,9 @@
 package io.github.loque036.mirilla
 
+import android.content.Context
+import android.os.SystemClock
 import android.view.TextureView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,12 +20,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,6 +46,35 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 
 private val waiting = MutableStateFlow(LivePlayer.State.Waiting)
+private val never = MutableStateFlow(false)
+
+/** The last picture of each camera, shown until the live one is there. */
+object Stills {
+    private class Still(val picture: ImageBitmap, val at: Long)
+
+    private val all = HashMap<String, Still>()
+
+    fun keep(camera: String, view: TextureView) {
+        if (!view.isAvailable || view.width == 0 || view.height == 0) return
+        val width = minOf(480, view.width)
+        val picture = view.getBitmap(width, maxOf(1, width * view.height / view.width)) ?: return
+        all[camera] = Still(picture.asImageBitmap(), SystemClock.elapsedRealtime())
+    }
+
+    fun of(camera: String): ImageBitmap? = all[camera]?.takeIf { SystemClock.elapsedRealtime() - it.at < 5 * 60_000 }?.picture
+
+    fun forget() = all.clear()
+}
+
+/** Tells just before its picture is lost. */
+private class LiveView(context: Context) : TextureView(context) {
+    var onLeave: () -> Unit = {}
+
+    override fun onDetachedFromWindow() {
+        onLeave()
+        super.onDetachedFromWindow()
+    }
+}
 
 /** Live video. [whole] shows it in its own shape, without filling the box. */
 @Composable
@@ -54,30 +90,37 @@ fun LivePicture(
     val context = LocalContext.current
     val server by context.app.server.collectAsStateWithLifecycle()
     var live by remember { mutableStateOf<LivePlayer?>(null) }
+    val view = remember { LiveView(context) }
+    val heard by rememberUpdatedState(sound)
     LifecycleStartEffect(server, camera.id, camera.hasSub, high) {
-        val p = server?.let { LivePlayer(context, it, camera, high) }
+        val p = server?.let { LivePlayer.of(context, it, camera, high) }
+        val keep = { if (p?.drawn?.value == true) Stills.keep(camera.id, view) }
+        view.onLeave = keep
+        p?.show(view)
+        p?.sound = heard
         live = p
         onStopOrDispose {
+            keep()
             live = null
-            p?.release()
+            p?.leave()
         }
     }
     LaunchedEffect(live, sound) { live?.sound = sound }
     val state by (live?.state ?: waiting).collectAsStateWithLifecycle()
+    val drawn by (live?.drawn ?: never).collectAsStateWithLifecycle()
 
     Box(modifier.clipToBounds().background(Color.Black), Alignment.Center) {
         val own = camera.ownShape
         val shown = camera.shownShape
         val size = if (whole || camera.fit == "whole") Modifier.aspectRatio(own) else Modifier.fillMaxSize()
-        AndroidView(
-            factory = { TextureView(it).also(onView) },
-            modifier = size.testTag("picture-$state").graphicsLayer {
-                if (!whole && camera.fit == "crop") {
-                    if (own > shown) scaleX = own / shown else scaleY = shown / own
-                }
-            },
-            update = { view -> live?.player?.setVideoTextureView(view) },
-        )
+        val placed = size.graphicsLayer {
+            if (!whole && camera.fit == "crop") {
+                if (own > shown) scaleX = own / shown else scaleY = shown / own
+            }
+        }
+        AndroidView({ view.also(onView) }, placed.testTag("picture-$state"))
+        val still = if (drawn || state == LivePlayer.State.Unsupported) null else Stills.of(camera.id)
+        if (still != null) Image(still, null, placed, contentScale = ContentScale.FillBounds, alpha = if (state == LivePlayer.State.Playing) 1f else .6f)
         val problem = when {
             state == LivePlayer.State.Playing -> null
             state == LivePlayer.State.Unsupported -> R.string.unsupported

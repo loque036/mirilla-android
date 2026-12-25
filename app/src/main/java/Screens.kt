@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -175,6 +177,9 @@ private fun Main() {
     var tab by rememberSaveable { mutableStateOf(Tab.Live) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var web by rememberSaveable { mutableStateOf(false) }
+    // Kept here, to come back from a camera to the same place.
+    var place by rememberSaveable { mutableStateOf("") }
+    val grid = rememberLazyGridState()
     val goTo by OpenCamera.wanted.collectAsStateWithLifecycle()
     LaunchedEffect(goTo) {
         goTo?.let {
@@ -233,7 +238,7 @@ private fun Main() {
                 }
                 Box(Modifier.weight(1f).fillMaxSize()) {
                     when (tab) {
-                        Tab.Live -> LiveScreen(h, wide) { open = it }
+                        Tab.Live -> LiveScreen(h, wide, grid, place, { place = it }) { open = it }
                         Tab.Recordings -> WebScreen("recordings", null)
                         Tab.Settings -> SettingsScreen { web = true }
                     }
@@ -244,13 +249,12 @@ private fun Main() {
 }
 
 @Composable
-private fun LiveScreen(home: Home?, wide: Boolean, onOpen: (String) -> Unit) {
+private fun LiveScreen(home: Home?, wide: Boolean, grid: LazyGridState, place: String, onPlace: (String) -> Unit, onOpen: (String) -> Unit) {
     if (home == null) {
         Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator() }
         return
     }
     val app = LocalContext.current.app
-    var place by rememberSaveable { mutableStateOf("") }
     var perRow by rememberSaveable { mutableStateOf(app.perRow) }
     val cameras = home.cameras.filter { place.isEmpty() || it.placeId == place }
     // As on the web page: if all pictures have one shape it is used, or else each has its own.
@@ -265,14 +269,14 @@ private fun LiveScreen(home: Home?, wide: Boolean, onOpen: (String) -> Unit) {
         }
         if (home.places.size > 1) {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(place.isEmpty(), { place = "" }, { Text(stringResource(R.string.all_places)) }) }
-                items(home.places) { p -> FilterChip(place == p.id, { place = p.id }, { Text(p.name) }) }
+                item { FilterChip(place.isEmpty(), { onPlace("") }, { Text(stringResource(R.string.all_places)) }) }
+                items(home.places) { p -> FilterChip(place == p.id, { onPlace(p.id) }, { Text(p.name) }) }
             }
         }
         if (cameras.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) { Text(stringResource(R.string.no_cameras), textAlign = TextAlign.Center) }
         }
-        LazyVerticalGrid(cells, Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyVerticalGrid(cells, Modifier.fillMaxSize(), grid, contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(cameras, { it.id }) { c -> CameraCard(c, clock = perRow == 1 || wide) { onOpen(c.id) } }
         }
     }
