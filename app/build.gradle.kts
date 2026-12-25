@@ -30,7 +30,17 @@ android {
         keyAlias = "mirilla"
         keyPassword = System.getenv("SIGNING_PASSWORD")
     }
+    // Not a secret: test builds only need to have the same key every time.
+    signingConfigs.getByName("debug") {
+        storeFile = file("test.key")
+        storeType = "pkcs12"
+        storePassword = "android"
+        keyAlias = "test"
+        keyPassword = "android"
+    }
     buildTypes {
+        // Installs next to the real app.
+        debug { applicationIdSuffix = ".debug" }
         release {
             // Not made smaller, so that it is the same code that the device tests try.
             isMinifyEnabled = false

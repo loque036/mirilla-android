@@ -18,6 +18,7 @@
     <string name="offline_camera">No se puede conectar con la cámara</string>
     <string name="unsupported">Este dispositivo no puede reproducir el vídeo de esta cámara</string>
     <string name="too_many">Demasiadas cámaras a la vez para este dispositivo. Toca para ver esta.</string>
+    <string name="tap_to_watch">Toca para verla</string>
     <string name="back">Atrás</string>
     <string name="previous">Cámara anterior</string>
     <string name="next">Cámara siguiente</string>
@@ -105,6 +106,8 @@
         <item>La app usa los colores que has elegido en Android, y los ajustes de Mirilla dentro de ella también.</item>
         <item>Esta lista de cambios.</item>
         <item>Las grabaciones aparecen al momento, también la primera vez que las abres.</item>
+        <item>Corregido: con muchas cámaras a la vez, algunas decían que el dispositivo no puede reproducirlas.</item>
+        <item>La imagen de Grabaciones es más grande en teléfonos pequeños.</item>
     </string-array>
     <string-array name="changes_0_2_1">
         <item>Corregido: al desplazarse por muchas cámaras, un dispositivo pequeño podía quedarse sin memoria y bloquearse.</item>

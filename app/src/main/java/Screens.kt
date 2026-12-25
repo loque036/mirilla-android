@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
@@ -32,6 +33,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -70,11 +72,14 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -339,6 +344,7 @@ private fun CameraCard(c: Camera, clock: Boolean, onClick: () -> Unit) {
         c, high = false,
         Modifier.fillMaxWidth().aspectRatio(c.shownShape).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp)))
             .clickable(touch, null, onClickLabel = c.name, onClick = onClick).testTag("camera"),
+        small = !clock,
     ) {
         if (clock) Clock(c.tz, Modifier.align(Alignment.TopStart))
         Row(
@@ -346,8 +352,11 @@ private fun CameraCard(c: Camera, clock: Boolean, onClick: () -> Unit) {
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000)))).padding(start = 18.dp, end = 14.dp, top = 28.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(c.name, Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            if (c.moving) {
+            Text(c.name, Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (c.moving && !clock) {
+                val moving = stringResource(R.string.movement)
+                Box(Modifier.size(12.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape).semantics { contentDescription = moving })
+            } else if (c.moving) {
                 Text(
                     stringResource(R.string.movement),
                     Modifier.background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 3.dp),

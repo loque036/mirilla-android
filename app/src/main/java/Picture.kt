@@ -84,6 +84,7 @@ fun LivePicture(
     modifier: Modifier = Modifier,
     sound: Boolean = false,
     whole: Boolean = false,
+    small: Boolean = false,
     onView: (TextureView) -> Unit = {},
     over: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -118,12 +119,16 @@ fun LivePicture(
         val problem = when {
             state == LivePlayer.State.Playing -> null
             state == LivePlayer.State.Unsupported -> R.string.unsupported
-            state == LivePlayer.State.Full -> R.string.too_many
+            state == LivePlayer.State.Full -> if (small) R.string.tap_to_watch else R.string.too_many
             !camera.online -> R.string.offline_camera
             else -> null
         }
         if (problem != null) {
-            Text(stringResource(problem), Modifier.padding(24.dp), Color.White, textAlign = TextAlign.Center)
+            // On a small picture the name needs the lower half.
+            Text(
+                stringResource(problem), if (small) Modifier.align(Alignment.TopCenter).padding(10.dp) else Modifier.padding(24.dp), Color.White, textAlign = TextAlign.Center,
+                style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
+            )
         } else if (state != LivePlayer.State.Playing) {
             LoadingIndicator(color = Color.White)
         }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -80,11 +81,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
 
 private val dayText = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -234,7 +235,8 @@ fun RecordingsScreen(server: Server, home: Home, rec: Recordings, wide: Boolean,
             }
         } else Column(Modifier.fillMaxSize().padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
             head()
-            player(Modifier.weight(1.7f, fill = false))
+            // The picture comes first; the list gets the rest, but always room for one.
+            player(Modifier.heightIn(max = (this@BoxWithConstraints.maxHeight - 230.dp).coerceAtLeast(200.dp)))
             list(Modifier.weight(1f))
         }
     }

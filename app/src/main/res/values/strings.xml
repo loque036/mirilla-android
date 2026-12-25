@@ -19,6 +19,7 @@
     <string name="offline_camera">Camera not reachable</string>
     <string name="unsupported">This device can’t play this camera’s video</string>
     <string name="too_many">Too many cameras at once for this device. Tap to watch this one.</string>
+    <string name="tap_to_watch">Tap to watch</string>
     <string name="back">Back</string>
     <string name="previous">Previous camera</string>
     <string name="next">Next camera</string>
@@ -106,6 +107,8 @@
         <item>The app uses the colours you chose in Android, and so do Mirilla’s settings inside it.</item>
         <item>This list of changes.</item>
         <item>Recordings are there right away, also the first time you open them.</item>
+        <item>Fixed: with many cameras at once, some said that the device can’t play them.</item>
+        <item>The picture in Recordings is larger on small phones.</item>
     </string-array>
     <string-array name="changes_0_2_1">
         <item>Fixed: scrolling through many cameras could use up the memory of a smaller device and freeze it.</item>

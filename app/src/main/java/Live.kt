@@ -150,6 +150,8 @@ class LivePlayer private constructor(private val context: Context, private val s
     private var lastPosition = -1L
     private var stuckSince = 0L
     private var pixels = 0L // of its video, once known
+    private var resting = false // stopped, to leave room for others
+    private var refused = 0 // how often there was no decoder for it
 
     private val sources = ProgressiveMediaSource.Factory(
         { LiveSource(server, "live/${camera.id}/$quality") },
@@ -179,7 +181,8 @@ class LivePlayer private constructor(private val context: Context, private val s
         }
         player.addListener(object : Player.Listener {
             override fun onRenderedFirstFrame() {
-                if (state.value == State.Full) return
+                if (resting) return
+                refused = 0
                 state.value = State.Playing
                 drawn.value = true
             }
@@ -187,7 +190,10 @@ class LivePlayer private constructor(private val context: Context, private val s
             override fun onPlayerError(error: PlaybackException) {
                 if (parked.remove(this@LivePlayer)) return release() // nobody waits for it
                 val codec = error.errorCode in 4000..4999 || error.cause?.message?.contains("codec", ignoreCase = true) == true
+                val format = error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES
                 if (codec && forget()) Unit // the device plays only so many videos: there is room now
+                else if (codec && !format && shown.any { it !== this@LivePlayer && it.state.value == State.Playing }) return wait()
                 else if (codec && quality == "main" && camera.hasSub) quality = "sub" // for example H.265 on an old tablet
                 else if (codec) state.value = State.Unsupported
                 again()
@@ -244,14 +250,23 @@ class LivePlayer private constructor(private val context: Context, private val s
 
     /** Too many others play. It goes on when one of them is gone. */
     private fun rest() {
+        resting = true
         state.value = State.Full
         drawn.value = false
         main.removeCallbacksAndMessages(null)
         player.stop()
     }
 
+    /** All decoders are taken. Others may need theirs only for a moment longer. */
+    private fun wait() {
+        rest()
+        main.postDelayed(::goOn, minOf(2_000L shl minOf(refused++, 4), 30_000L))
+    }
+
     private fun goOn() {
-        state.value = State.Waiting
+        main.removeCallbacksAndMessages(null)
+        resting = false
+        if (refused == 0) state.value = State.Waiting // or else the message stays until there is a picture
         start()
         main.postDelayed(::check, 1000)
     }
@@ -265,7 +280,7 @@ class LivePlayer private constructor(private val context: Context, private val s
         player.clearVideoSurface()
         shown -= this
         leaving.post { wake(context) }
-        if (state.value == State.Full) return release()
+        if (resting) return release()
         parked += this
         leaving.postDelayed({ if (parked.remove(this)) release() }, this, KEEP)
         fit(context)
@@ -291,10 +306,10 @@ class LivePlayer private constructor(private val context: Context, private val s
 
         private val shown = mutableListOf<LivePlayer>()
 
-        private fun open() = shown.sumOf { if (it.state.value == State.Full) 0L else it.pixels }
+        private fun open() = shown.sumOf { if (it.resting) 0L else it.pixels }
 
         /** One alone always plays, however large it is. */
-        private fun tooMany(context: Context) = shown.count { it.state.value != State.Full && it.pixels > 0 } > 1 && open() > most(context)
+        private fun tooMany(context: Context) = shown.count { !it.resting && it.pixels > 0 } > 1 && open() > most(context)
 
         private fun most(context: Context) = limit ?: room(context).seen
 
@@ -314,7 +329,7 @@ class LivePlayer private constructor(private val context: Context, private val s
 
         private fun wake(context: Context) {
             val most = most(context)
-            for (p in shown.toList()) if (p.state.value == State.Full && (open() == 0L || open() + p.pixels <= most)) p.goOn()
+            for (p in shown.toList()) if (p.resting && (open() == 0L || open() + p.pixels <= most)) p.goOn()
         }
 
         /** The one that was left a moment ago, or a new one. */

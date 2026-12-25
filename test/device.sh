@@ -16,7 +16,7 @@ adb logcat -v raw -s MirillaTest:E | while read -r what; do
   esac
 done > covers.txt 2>&1 &
 result=0
-timeout 480 adb shell am instrument -w -e class "io.github.loque036.mirilla.AppTest#${1:-everything}" -e doorbell "$(cat door.txt)" io.github.loque036.mirilla.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt || result=1
+timeout 480 adb shell am instrument -w -e class "io.github.loque036.mirilla.AppTest#${1:-everything}" -e doorbell "$(cat door.txt)" io.github.loque036.mirilla.debug.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt || result=1
 mkdir -p shots
 cp covers.txt shots/ || true
 adb pull /data/local/tmp/shots . || true

@@ -184,7 +184,7 @@ class AppTest {
         device.pressHome()
         pause(3000)
         closeOthersMessage()
-        device.executeShellCommand("am start -n io.github.loque036.mirilla/.MainActivity")
+        device.executeShellCommand("am start -n io.github.loque036.mirilla.debug/io.github.loque036.mirilla.MainActivity")
         pause(2000)
         wait("picture-Playing", 2, seconds = 5)
         shot("2-live-from-home")
