@@ -1,16 +1,23 @@
 package io.github.loque036.mirilla
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.platform.LocalContext
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val HUE = 265.0 * PI / 180
@@ -43,6 +50,28 @@ private val Dark: ColorScheme = darkColorScheme(
     outline = tone(.6, .02), outlineVariant = tone(.4, .02),
 )
 
+/** Whether Android gives apps the colours that were chosen for the whole system. */
+private val systemColours = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** The system's colours, and Mirilla's own on older devices. Movement is orange everywhere. */
 @Composable
-fun MirillaTheme(content: @Composable () -> Unit) =
-    MaterialExpressiveTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, motionScheme = MotionScheme.expressive(), content = content)
+fun MirillaTheme(content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val own = if (dark) Dark else Light
+    val colours = if (systemColours) {
+        val context = LocalContext.current
+        (if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).copy(
+            tertiary = own.tertiary, onTertiary = own.onTertiary, tertiaryContainer = own.tertiaryContainer, onTertiaryContainer = own.onTertiaryContainer,
+        )
+    } else own
+    MaterialExpressiveTheme(colorScheme = colours, motionScheme = MotionScheme.expressive(), content = content)
+}
+
+/** The hue that Mirilla's web page builds its colours from, to look like the app. Null leaves it its own. */
+@Composable
+fun systemHue(): Int? = if (systemColours) hue(MaterialTheme.colorScheme.primary) else null
+
+fun hue(colour: Color): Int {
+    val lab = colour.convert(ColorSpaces.Oklab)
+    return ((atan2(lab.blue, lab.green) * 180 / PI).roundToInt() + 360) % 360
+}

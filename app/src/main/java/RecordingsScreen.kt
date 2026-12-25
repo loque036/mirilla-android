@@ -97,7 +97,7 @@ fun lengthText(ms: Long): String {
 fun RecordingsScreen(server: Server, home: Home, rec: Recordings, wide: Boolean, onSetup: () -> Unit) {
     val context = LocalContext.current
     val app = context.app
-    val camera = home.cameras.find { it.id == rec.camera } ?: home.cameras.firstOrNull { it.record } ?: home.cameras.firstOrNull()
+    val camera = startCamera(home, rec.camera)
     if (camera == null) {
         Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) { Text(stringResource(R.string.no_cameras), textAlign = TextAlign.Center) }
         return
@@ -128,7 +128,10 @@ fun RecordingsScreen(server: Server, home: Home, rec: Recordings, wide: Boolean,
                 try {
                     val day = rec.day ?: today(camera.tz, System.currentTimeMillis() + app.clockShift)
                     val d = server.clips(day.toString(), camera.tz, if (rec.all) "" else camera.id)
-                    if (rec.take(d, wanted)) {
+                    val other = rec.take(d, wanted)
+                    if (rec.opened()) {
+                        rec.track!!.clips.lastOrNull()?.let { if (it.start != rec.at) playback.seek(it.start, false) }
+                    } else if (other) {
                         val track = rec.track!!
                         // The same moment on another camera, if it was recorded; or else the latest.
                         playback.seek(if (track.clipAt(rec.at) != null) rec.at else track.clips.lastOrNull()?.start ?: track.from, false)

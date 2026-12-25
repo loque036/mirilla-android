@@ -77,6 +77,13 @@ class CoreTest {
     }
 
     @Test
+    fun coloursAndChanges() {
+        // Mirilla's own blue is hue 265 on the web page.
+        assertTrue(hue(androidx.compose.ui.graphics.Color(0xFF2F55B8)) in 260..270)
+        assertEquals(BuildConfig.VERSION_NAME, releases.first().version)
+    }
+
+    @Test
     fun soundSurvives() {
         fun back(b: Byte): Int {
             val a = b.toInt() and 0xFF xor 0x55

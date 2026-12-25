@@ -100,4 +100,25 @@
     <string name="saving_video">Saving the video: %1$d %%</string>
     <string name="missed_title">Missed ring</string>
     <string name="channel_missed">Missed rings</string>
+    <string name="changes">What’s new</string>
+    <string name="changes_note">What changed in each version of the app</string>
+    <string-array name="changes_0_3_0">
+        <item>The app uses the colours you chose in Android, and so do Mirilla’s settings inside it.</item>
+        <item>This list of changes.</item>
+        <item>Recordings are there right away, also the first time you open them.</item>
+    </string-array>
+    <string-array name="changes_0_2_1">
+        <item>Fixed: scrolling through many cameras could use up the memory of a smaller device and freeze it.</item>
+        <item>If a device can’t show all cameras at once, some wait until there is room. Tap one to watch it.</item>
+    </string-array>
+    <string-array name="changes_0_2_0">
+        <item>Recordings have their own screen, with a timeline, a list of movements and saving to the device.</item>
+        <item>A missed ring leaves a notification that opens the recording.</item>
+        <item>The screen stays dark if the doorbell rings while the phone is in a pocket.</item>
+        <item>Live pictures are still there when you scroll back or leave a camera.</item>
+        <item>Fixed: doorbell alerts didn’t always start after logging in.</item>
+    </string-array>
+    <string-array name="changes_0_1_0">
+        <item>First version: live pictures, talking to visitors and doorbell alerts on the lock screen.</item>
+    </string-array>
 </resources>

@@ -241,6 +241,12 @@ class AppTest {
 
         tagged("versions").performScrollTo().assertIsDisplayed()
         shot("7-settings")
+        tagged("changes").performScrollTo().performClick()
+        wait("changes-list")
+        pause(500)
+        shot("7-changes")
+        tagged("changes-back").performClick()
+        wait("versions")
         tagged("server-settings").performScrollTo().performClick()
         pause(2000)
         val old = rule.onAllNodesWithTag("old-web", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

@@ -99,4 +99,25 @@
     <string name="saving_video">Guardando el vídeo: %1$d %%</string>
     <string name="missed_title">Han llamado al timbre</string>
     <string name="channel_missed">Llamadas perdidas</string>
+    <string name="changes">Novedades</string>
+    <string name="changes_note">Qué ha cambiado en cada versión de la app</string>
+    <string-array name="changes_0_3_0">
+        <item>La app usa los colores que has elegido en Android, y los ajustes de Mirilla dentro de ella también.</item>
+        <item>Esta lista de cambios.</item>
+        <item>Las grabaciones aparecen al momento, también la primera vez que las abres.</item>
+    </string-array>
+    <string-array name="changes_0_2_1">
+        <item>Corregido: al desplazarse por muchas cámaras, un dispositivo pequeño podía quedarse sin memoria y bloquearse.</item>
+        <item>Si un dispositivo no puede mostrar todas las cámaras a la vez, algunas esperan hasta que haya sitio. Toca una para verla.</item>
+    </string-array>
+    <string-array name="changes_0_2_0">
+        <item>Las grabaciones tienen su propia pantalla, con línea de tiempo, lista de movimientos y descarga al dispositivo.</item>
+        <item>Una llamada perdida deja una notificación que abre la grabación.</item>
+        <item>La pantalla sigue apagada si llaman al timbre con el teléfono en el bolsillo.</item>
+        <item>Las imágenes en directo siguen ahí al volver atrás o al salir de una cámara.</item>
+        <item>Corregido: los avisos del timbre no siempre empezaban después de iniciar sesión.</item>
+    </string-array>
+    <string-array name="changes_0_1_0">
+        <item>Primera versión: imágenes en directo, hablar con las visitas y avisos del timbre en la pantalla de bloqueo.</item>
+    </string-array>
 </resources>

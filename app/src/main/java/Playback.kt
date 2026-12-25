@@ -77,6 +77,31 @@ class Recordings {
     private var loaded: Triple<String, LocalDate?, Boolean>? = null
     private var data: Clips? = null
 
+    /** Loaded before anybody opened the screen. */
+    private var early = false
+
+    /** Gets the latest recordings and their first pictures, for the screen to be there at once. */
+    suspend fun prepare(server: Server, home: Home, shift: Long) {
+        if (track != null && !early) return
+        val c = startCamera(home, camera) ?: return
+        val now = System.currentTimeMillis() + shift
+        val d = try {
+            server.clips(today(c.tz, now).toString(), c.tz, c.id)
+        } catch (_: Refused) {
+            return
+        }
+        if (track != null && !early || day != null || all) return // somebody was quicker
+        camera = c.id
+        take(d, Triple(c.id, null, false))
+        early = true
+        at = d.clips.lastOrNull()?.start ?: track!!.from
+        d.clips.lastOrNull()?.let { Pictures.get(server, it.picture(it.start)) }
+        list.take(6).forEach { Pictures.get(server, it.picture) }
+    }
+
+    /** True once if it was loaded early: then the latest recording is wanted, not an earlier place. */
+    fun opened() = early.also { early = false }
+
     /** The moment on the screen. */
     var at by mutableLongStateOf(0L)
 
@@ -104,8 +129,12 @@ class Recordings {
         track = null
         list = emptyList()
         loaded = null
+        early = false
     }
 }
+
+/** The camera the recordings begin with. */
+fun startCamera(home: Home, last: String): Camera? = home.cameras.find { it.id == last } ?: home.cameras.firstOrNull { it.record } ?: home.cameras.firstOrNull()
 
 fun today(tz: String, now: Long): LocalDate = Instant.ofEpochMilli(now).atZone(zone(tz)).toLocalDate()
 fun zone(tz: String): ZoneId = runCatching { ZoneId.of(tz) }.getOrDefault(ZoneId.of("UTC"))

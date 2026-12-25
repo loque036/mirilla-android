@@ -79,7 +79,7 @@ private fun Line(title: String, note: String? = null, end: @Composable () -> Uni
 
 @SuppressLint("BatteryLife") // alerts from the user's own doorbell are what the app is for
 @Composable
-fun SettingsScreen(onServer: () -> Unit) {
+fun SettingsScreen(onServer: () -> Unit, onChanges: () -> Unit) {
     val context = LocalContext.current
     val app = context.app
     val alerts by app.alerts.collectAsStateWithLifecycle()
@@ -127,6 +127,11 @@ fun SettingsScreen(onServer: () -> Unit) {
                 FilledTonalButton({ app.logout() }, Modifier.testTag("logout")) { Text(stringResource(R.string.log_out)) }
             }
         }
+        Card {
+            Line(stringResource(R.string.changes), stringResource(R.string.changes_note)) {
+                FilledTonalButton(onChanges, Modifier.testTag("changes")) { Text(stringResource(R.string.open)) }
+            }
+        }
         val home by app.home.collectAsStateWithLifecycle()
         val own = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
         Text(
@@ -163,7 +168,11 @@ private const val OLDEST_WEB = 123
 
 /** Mirilla's own pages, for what the app has no screen for. Loaded early, so that they open at once. */
 @Stable
-class WebPages(private val server: Server) {
+class WebPages(private val server: Server, hue: Int?) {
+    // The app has its own menu, its own doorbell alert, and the system's colours.
+    private val style = "nav, #ring { display: none !important }" +
+        if (hue != null) " :root { --h: $hue !important } .hue, p:has(+ .hue) { display: none !important }" else ""
+
     private var view: WebView? = null
     var ready by mutableStateOf(false)
         private set
@@ -190,9 +199,8 @@ class WebPages(private val server: Server) {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
                     request.url.host != server.base.host || request.url.scheme != server.base.scheme || (request.url.port != -1 && request.url.port != server.base.port)
 
-                // The app has its own menu and its own doorbell alert.
                 override fun onPageFinished(view: WebView, url: String) = view.evaluateJavascript(
-                    "{ const s = new CSSStyleSheet(); s.replaceSync('nav, #ring { display: none !important }'); document.adoptedStyleSheets = [s] }",
+                    "{ const s = new CSSStyleSheet(); s.replaceSync('$style'); document.adoptedStyleSheets = [s] }",
                 ) { ready = true }
             }
             val cookies = CookieManager.getInstance()

@@ -178,9 +178,11 @@ private fun Main() {
     var tab by rememberSaveable { mutableStateOf(Tab.Live) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var web by rememberSaveable { mutableStateOf<String?>(null) } // one of Mirilla's own pages
+    var changes by rememberSaveable { mutableStateOf(false) }
     val rec = remember { Recordings() }
     val server by app.server.collectAsStateWithLifecycle()
-    val pages = remember(server) { server?.let(::WebPages) }
+    val hue = systemHue()
+    val pages = remember(server, hue) { server?.let { WebPages(it, hue) } }
     DisposableEffect(pages) { onDispose { pages?.close() } }
     // Kept here, to come back from a camera to the same place.
     var place by rememberSaveable { mutableStateOf("") }
@@ -190,6 +192,7 @@ private fun Main() {
         goTo?.let {
             open = it.camera
             web = null
+            changes = false
         }
     }
 
@@ -200,6 +203,7 @@ private fun Main() {
         OpenRecording.wanted.value = null
         val camera = h.cameras.find { it.id == ring.camera } ?: return@LaunchedEffect
         web = null
+        changes = false
         if (!h.recordings) {
             open = camera.id
             return@LaunchedEffect
@@ -227,6 +231,21 @@ private fun Main() {
         }
     }
 
+    // Recordings, so that they are there when somebody opens them.
+    val known = home != null
+    LaunchedEffect(owner, server, known, tab == Tab.Recordings) {
+        if (!known || tab == Tab.Recordings) return@LaunchedEffect
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            delay(1_500) // the live pictures come first
+            while (true) {
+                val s = server
+                val now = app.home.value
+                if (s != null && now?.recordings == true) rec.prepare(s, now, app.clockShift)
+                delay(60_000)
+            }
+        }
+    }
+
     val h = home
     val camera = h?.cameras?.find { it.id == open }
     if (camera != null) {
@@ -235,6 +254,10 @@ private fun Main() {
     }
     web?.let { page ->
         if (pages != null) WebScreen(pages, page) { web = null }
+        return
+    }
+    if (changes) {
+        ChangesScreen { changes = false }
         return
     }
     BackHandler(tab != Tab.Live) { tab = Tab.Live }
@@ -264,7 +287,7 @@ private fun Main() {
                         Tab.Recordings -> server?.let { s -> h?.let { RecordingsScreen(s, it, rec, wide) { web = "recordings/settings" } } }
                         Tab.Settings -> {
                             pages?.let { Prepare(it) }
-                            SettingsScreen { web = "settings" }
+                            SettingsScreen({ web = "settings" }) { changes = true }
                         }
                     }
                 }

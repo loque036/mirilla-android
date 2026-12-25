@@ -5,7 +5,7 @@ plugins {
 }
 
 // Goes up with every release. Android compares the number made from it.
-val version = "0.2.1"
+val version = "0.3.0"
 
 android {
     namespace = "io.github.loque036.mirilla"
@@ -42,6 +42,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures.compose = true
+    buildFeatures.buildConfig = true
     lint {
         warningsAsErrors = false
         // Watching for the doorbell needs a service of its own kind; see the README.
