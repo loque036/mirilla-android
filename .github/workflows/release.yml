@@ -74,4 +74,4 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mv mirilla.apk "mirilla-${TAG#v}.apk"
-          gh release create "$TAG" "mirilla-${TAG#v}.apk" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Mirilla for Android ${TAG#v}" --notes "Live pictures, talking to visitors and doorbell alerts. Recordings and Mirilla's settings open as web pages inside the app. Needs Android 10 or newer and Mirilla 0.5.0 or newer."
+          gh release create "$TAG" "mirilla-${TAG#v}.apk" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Mirilla for Android ${TAG#v}" --notes "Live pictures, recordings on a timeline, talking to visitors and doorbell alerts. Mirilla's settings open as a web page inside the app. Needs Android 10 or newer and Mirilla 0.5.0 or newer."
