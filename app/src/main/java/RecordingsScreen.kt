@@ -357,7 +357,7 @@ private fun Movements(server: Server, home: Home, rec: Recordings, modifier: Mod
                     }
                     Column {
                         Text(timeText(m.at, c.tz), color = if (on) colors.onSecondaryContainer else colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text((if (rec.all) c.name + " · " else "") + lengthText(m.end - m.at), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text((if (rec.all) c.name + " · " else "") + lengthText(m.end - m.at), color = if (on) colors.onSecondaryContainer else colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
