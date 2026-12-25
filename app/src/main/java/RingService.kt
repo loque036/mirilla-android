@@ -16,6 +16,7 @@ import android.media.RingtoneManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -34,6 +35,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import java.io.IOException
+import java.time.ZoneId
 
 /** Stays connected to Mirilla and tells when somebody rings, also with the app closed. */
 class RingService : Service() {
@@ -55,14 +57,30 @@ class RingService : Service() {
         super.onCreate()
         ServiceCompat.startForeground(this, QUIET_ID, quiet(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE.takeIf { android.os.Build.VERSION.SDK_INT >= 34 } ?: 0)
         getSystemService<ConnectivityManager>()?.registerDefaultNetworkCallback(watcher)
+        scope.launch { app.ring.collect { if (it == null) letGo() } }
         scope.launch { app.server.collectLatest { if (it != null) listen(it) } }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == SEEN) app.seen() // the notification was swiped away
+        return START_STICKY
+    }
+
+    /** Keeps the screen dark, and deaf to touches, while something covers it, as in a pocket. */
+    private val pocket by lazy {
+        getSystemService<PowerManager>()?.takeIf { it.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK) }
+            ?.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "mirilla:pocket")?.apply { setReferenceCounted(false) }
+    }
+
+    // Not lit up in the pocket at the end, either.
+    private fun letGo() {
+        if (pocket?.isHeld == true) pocket?.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
+    }
 
     override fun onDestroy() {
         getSystemService<ConnectivityManager>()?.unregisterNetworkCallback(watcher)
         call?.cancel()
+        letGo()
         scope.cancel()
         app.listening.value = false
         super.onDestroy()
@@ -105,12 +123,15 @@ class RingService : Service() {
     private fun rang(ring: Ring) {
         if (app.ring.value?.at == ring.at || ring.at <= lastRing) return // told again after connecting again
         lastRing = ring.at
-        app.ring.value = ring
-        if (MainActivity.visible) RingSound.play(this) else show(ring)
+        app.rang(ring)
+        if (MainActivity.visible) return RingSound.play(this)
+        // Only for a phone that slept: somebody who uses it may cover the sensor.
+        if (getSystemService<PowerManager>()?.isInteractive == false) pocket?.acquire(12 * 60_000)
+        show(ring)
     }
 
     private fun show(ring: Ring) {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && android.os.Build.VERSION.SDK_INT >= 33) return
+        if (!mayNotify(this)) return
         val open = MainActivity.ringIntent(this, ring)
         val n = NotificationCompat.Builder(this, RINGS)
             .setSmallIcon(R.drawable.ic_bell)
@@ -123,6 +144,7 @@ class RingService : Service() {
             .setAutoCancel(true)
             .setContentIntent(open)
             .setFullScreenIntent(open, true)
+            .setDeleteIntent(PendingIntent.getService(this, 2, Intent(this, RingService::class.java).setAction(SEEN), PendingIntent.FLAG_IMMUTABLE))
             .setTimeoutAfter(10 * 60_000)
             .build()
         NotificationManagerCompat.from(this).notify(RING_ID, n)
@@ -141,6 +163,31 @@ class RingService : Service() {
         private const val QUIET = "waiting"
         private const val QUIET_ID = 1
         const val RING_ID = 2
+        private const val MISSED = "missed"
+        private const val MISSED_ID = 3
+        private const val SEEN = "seen"
+
+        private fun mayNotify(context: Context) = android.os.Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+        /** Stays until somebody looks at it. The time is this device's own. */
+        fun missed(app: App, ring: Ring) {
+            NotificationManagerCompat.from(app).cancel(RING_ID)
+            if (!mayNotify(app)) return
+            val at = ring.at - app.clockShift
+            val n = NotificationCompat.Builder(app, MISSED)
+                .setSmallIcon(R.drawable.ic_bell)
+                .setContentTitle(app.getString(R.string.missed_title))
+                .setContentText("${ring.name} · ${shortTime(at, ZoneId.systemDefault().id)}")
+                .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setWhen(at)
+                .setShowWhen(true)
+                .setAutoCancel(true)
+                .setContentIntent(MainActivity.missedIntent(app, ring))
+                .build()
+            NotificationManagerCompat.from(app).notify("${ring.camera}/${ring.at}", MISSED_ID, n)
+        }
 
         @Volatile private var lastRing = 0L
 
@@ -159,6 +206,7 @@ class RingService : Service() {
                         vibrationPattern = longArrayOf(0, 500, 300, 500, 300, 500)
                         lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                     },
+                    NotificationChannel(MISSED, context.getString(R.string.channel_missed), NotificationManager.IMPORTANCE_LOW).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC },
                     NotificationChannel(QUIET, context.getString(R.string.channel_waiting), NotificationManager.IMPORTANCE_MIN),
                 ),
             )

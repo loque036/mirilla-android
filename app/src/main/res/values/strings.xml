@@ -97,4 +97,6 @@
     <string name="making">Preparing the video: %1$d %%</string>
     <string name="video_saved">Saved to Movies/Mirilla</string>
     <string name="saving_video">Saving the video: %1$d %%</string>
+    <string name="missed_title">Missed ring</string>
+    <string name="channel_missed">Missed rings</string>
 </resources>

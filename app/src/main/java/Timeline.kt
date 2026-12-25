@@ -73,8 +73,8 @@ private fun DrawScope.blocks(all: List<Span>, from: Long, to: Long, color: Color
     }
 }
 
-private fun DrawScope.needle(x: Float, color: Color) =
-    drawRoundRect(color, Offset(x - 1.5.dp.toPx(), 0f), Size(3.dp.toPx(), size.height), CornerRadius(1.5.dp.toPx()))
+private fun DrawScope.needle(x: Float, color: Color, height: Float = size.height) =
+    drawRoundRect(color, Offset(x - 1.5.dp.toPx(), 0f), Size(3.dp.toPx(), height), CornerRadius(1.5.dp.toPx()))
 
 /** Tells where the finger is, from the first touch until it is lifted. */
 private fun Modifier.held(key: Any?, onDown: (Float) -> Unit, onMove: (Float) -> Unit, onUp: () -> Unit) = pointerInput(key) {
@@ -186,7 +186,7 @@ fun Strip(camera: Camera, track: Track, rec: Recordings, playback: Playback) {
             drawText(label, topLeft = Offset((m - a).toFloat() / STRIP * size.width - label.size.width / 2, size.height - text))
             m += 120_000
         }
-        needle(size.width / 2, colors.primary)
+        needle(size.width / 2, colors.primary, size.height - text)
     }
 }
 

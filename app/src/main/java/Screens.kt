@@ -193,6 +193,22 @@ private fun Main() {
         }
     }
 
+    val missed by OpenRecording.wanted.collectAsStateWithLifecycle()
+    LaunchedEffect(missed, home == null) {
+        val ring = missed ?: return@LaunchedEffect
+        val h = home ?: return@LaunchedEffect
+        OpenRecording.wanted.value = null
+        val camera = h.cameras.find { it.id == ring.camera } ?: return@LaunchedEffect
+        web = null
+        if (!h.recordings) {
+            open = camera.id
+            return@LaunchedEffect
+        }
+        open = null
+        rec.show(camera, ring.at, today(camera.tz, h.now))
+        tab = Tab.Recordings
+    }
+
     // What the cameras are doing, as long as somebody looks.
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) {

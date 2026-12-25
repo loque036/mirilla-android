@@ -96,4 +96,6 @@
     <string name="making">Подготвяне на видеото: %1$d %%</string>
     <string name="video_saved">Запазено в Movies/Mirilla</string>
     <string name="saving_video">Запазване на видеото: %1$d %%</string>
+    <string name="missed_title">Пропуснато позвъняване</string>
+    <string name="channel_missed">Пропуснати позвънявания</string>
 </resources>

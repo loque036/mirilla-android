@@ -1,5 +1,6 @@
 package io.github.loque036.mirilla
 
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
@@ -85,6 +86,14 @@ class AppTest {
     }
 
     private fun shownTime() = tagged("rec-clock").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
+
+    /** Asks the computer to cover the emulator's sensor, see test/device.sh. */
+    private fun near(yes: Boolean) {
+        Log.e("MirillaTest", if (yes) "cover" else "uncover")
+        pause(3000)
+    }
+
+    private fun lit() = device.executeShellCommand("dumpsys power").contains("Display Power: state=ON")
 
     private var rang = 0L
     private fun ring() {
@@ -233,6 +242,47 @@ class AppTest {
         alert.click()
         wait("ring", seconds = 10)
         tagged("ring-close").performClick()
+
+        // Nobody reacts: a notification stays, and opens the recording.
+        val app = test.targetContext.app
+        app.patience = 5_000
+        device.pressHome()
+        pause(1500)
+        ring()
+        pause(8_000)
+        closeOthersMessage()
+        device.openNotification()
+        val missed = device.wait(Until.findObject(By.text("Missed ring")), 10_000)
+        shot("11-missed")
+        assertNotNull("the missed ring", missed)
+        assertTrue("the ring itself is gone", !device.hasObject(By.textContains("at the door")))
+        missed.click()
+        wait("rec-clock")
+        wait("video-true")
+        shot("12-missed-open")
+        app.patience = 60_000
+
+        // A phone that sleeps in a pocket rings, but stays dark until it is taken out.
+        if (test.targetContext.getSystemService(PowerManager::class.java).isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
+            for (pocket in listOf(true, false)) {
+                near(pocket)
+                device.sleep()
+                pause(3000)
+                ring()
+                pause(5000)
+                assertEquals("in a pocket: $pocket", !pocket, lit())
+                if (pocket) {
+                    near(false)
+                    pause(3000)
+                    assertTrue("lit when taken out", lit())
+                }
+                wait("ring", seconds = 10)
+                tagged("ring-close").performClick()
+                device.wakeUp()
+                device.executeShellCommand("wm dismiss-keyguard")
+                pause(2000)
+            }
+        } else Log.e("TestRunner", "this device can't tell a pocket")
 
         wait("tab-Settings")
         tagged("tab-Settings").performClick()

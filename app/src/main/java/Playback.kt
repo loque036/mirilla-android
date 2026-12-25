@@ -91,6 +91,14 @@ class Recordings {
         return old?.first != wanted.first || old.second != wanted.second
     }
 
+    /** Goes to a moment of a camera. */
+    fun show(camera: Camera, at: Long, today: LocalDate) {
+        clear()
+        this.camera = camera.id
+        day = today(camera.tz, at).takeIf { it < today }
+        this.at = at
+    }
+
     /** Leaves for another camera or day. */
     fun clear() {
         track = null

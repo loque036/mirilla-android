@@ -96,4 +96,6 @@
     <string name="making">Preparando el vídeo: %1$d %%</string>
     <string name="video_saved">Guardado en Movies/Mirilla</string>
     <string name="saving_video">Guardando el vídeo: %1$d %%</string>
+    <string name="missed_title">Han llamado al timbre</string>
+    <string name="channel_missed">Llamadas perdidas</string>
 </resources>

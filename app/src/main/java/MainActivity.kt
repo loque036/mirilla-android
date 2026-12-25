@@ -52,16 +52,29 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun take(intent: Intent) {
+        intent.getStringExtra(MISSED)?.let { text ->
+            OpenRecording.wanted.value = runCatching { json.decodeFromString<Ring>(text) }.getOrNull()
+            return
+        }
         val text = intent.getStringExtra(RING) ?: return
         val ring = runCatching { json.decodeFromString<Ring>(text) }.getOrNull() ?: return
-        if (System.currentTimeMillis() + app.clockShift - ring.at < 10 * 60_000) app.ring.value = ring
+        if (System.currentTimeMillis() + app.clockShift - ring.at < 10 * 60_000) app.rang(ring)
     }
 
     companion object {
         private const val RING = "ring"
+        private const val MISSED = "missed"
 
         @Volatile var visible = false
             private set
+
+        /** Shows who it was. */
+        fun missedIntent(context: Context, ring: Ring): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java)
+                .putExtra(MISSED, json.encodeToString(Ring.serializer(), ring))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return PendingIntent.getActivity(context, ring.at.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
 
         fun ringIntent(context: Context, ring: Ring): PendingIntent {
             val intent = Intent(context, MainActivity::class.java)

@@ -104,7 +104,7 @@ class Server(val base: HttpUrl, val token: String) {
     }
 
     /** Gives a file to [use], away from the main thread. */
-    suspend fun <T> file(path: String, use: (Response) -> T): T = withContext(Dispatchers.IO) {
+    suspend fun <T> file(path: String, use: (Response) -> T): T = away {
         try {
             patient.newCall(request(path).build()).execute().use { r ->
                 if (!r.isSuccessful) throw Refused(errorIn(r.body.string()) ?: "server")
@@ -121,7 +121,7 @@ class Server(val base: HttpUrl, val token: String) {
         send(request("logout").post(EMPTY).build())
     }
 
-    private suspend fun send(request: Request): Pair<String, String> = withContext(Dispatchers.IO) {
+    private suspend fun send(request: Request): Pair<String, String> = away {
         try {
             http.newCall(request).execute().use { r ->
                 val text = r.body.string()
@@ -136,6 +136,9 @@ class Server(val base: HttpUrl, val token: String) {
             throw Refused("offline")
         }
     }
+
+    /** Works away from the main thread, but always comes back to it, as what follows changes the screen. */
+    private suspend fun <T> away(work: () -> T): T = withContext(Dispatchers.Main.immediate) { withContext(Dispatchers.IO) { work() } }
 
     companion object {
         const val COOKIE = "mirilla_session"

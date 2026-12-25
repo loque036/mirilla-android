@@ -83,7 +83,7 @@ class Track(data: Clips, camera: String) {
     /** Where to start watching: a little earlier, if that was recorded. */
     fun before(m: Movement) = if (m.clip.always) maxOf(m.at - 3_000, m.clip.start, from) else m.at
 
-    fun moveAt(at: Long) = moves.firstOrNull { at >= it.at - 3_500 && at < it.end }
+    fun moveAt(at: Long) = moves.lastOrNull { at >= it.at && at < it.end } ?: moves.firstOrNull { at >= it.at - 3_500 && at < it.end }
 
     /** The movement before or after a moment. A camera that films always may have had a quiet day: then the file. */
     fun next(at: Long, forward: Boolean): Long? {

@@ -8,6 +8,13 @@ adb shell settings put system screen_off_timeout 600000
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell mkdir -p /data/local/tmp/shots
 adb logcat -c || true
+# The test asks for the sensor of the emulator to be covered, as in a pocket.
+adb logcat -v raw -s MirillaTest:E | while read -r what; do
+  case "$what" in
+    cover) adb emu sensor set proximity 0 ;;
+    uncover) adb emu sensor set proximity 5 ;;
+  esac
+done &
 result=0
 timeout 480 adb shell am instrument -w -e doorbell "$(cat door.txt)" io.github.loque036.mirilla.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt || result=1
 mkdir -p shots

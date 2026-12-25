@@ -5,7 +5,9 @@ import android.content.Context
 import androidx.core.content.edit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -19,6 +21,18 @@ class App : Application() {
     val home = MutableStateFlow<Home?>(null)
     val ring = MutableStateFlow<Ring?>(null)
     val alerts = MutableStateFlow(true)
+    private var ending: Job? = null
+
+    /** How long somebody has to react to a ring. */
+    var patience = 60_000L
+
+    /** Whether somebody talks to the one who rang, and whether they did. */
+    var talking = false
+        set(on) {
+            field = on
+            if (on) answered = true
+        }
+    private var answered = false
 
     /** Whether alerts have a connection right now. */
     val listening = MutableStateFlow(false)
@@ -33,6 +47,27 @@ class App : Application() {
         private set
     var lastAddress = ""
         private set
+
+    /** Somebody rang. If nobody reacts, a notification stays that tells so. */
+    fun rang(r: Ring) {
+        if (ring.value != r) answered = false
+        ring.value = r
+        ending?.cancel()
+        ending = scope.launch {
+            delay(patience)
+            while (talking) delay(1_000)
+            ending = null
+            ring.value = null
+            if (!answered) RingService.missed(this@App, r)
+        }
+    }
+
+    /** Somebody saw the ring. */
+    fun seen() {
+        ending?.cancel()
+        ending = null
+        ring.value = null
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -58,7 +93,7 @@ class App : Application() {
         saved.edit { remove("token") }
         server.value = null
         home.value = null
-        ring.value = null
+        seen()
         LivePlayer.forget()
         Stills.forget()
         Pictures.forget()

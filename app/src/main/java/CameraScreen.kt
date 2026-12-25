@@ -84,6 +84,11 @@ data class OpenCamera(val camera: String, val talk: Boolean) {
     }
 }
 
+/** A ring that nobody reacted to, whose recording is wanted. */
+object OpenRecording {
+    val wanted = MutableStateFlow<Ring?>(null)
+}
+
 /** Talking through one doorbell, with asking for the microphone. */
 @Stable
 class Talking(private val context: Context, private val camera: String) {
@@ -258,17 +263,16 @@ fun RingScreen(ring: Ring) {
     val home by app.home.collectAsStateWithLifecycle()
     val camera = home?.cameras?.find { it.id == ring.camera }
     val talking = rememberTalking(ring.camera)
-    val close = { app.ring.value = null }
+    val close = { app.seen() }
     BackHandler { close() }
     KeepScreenOn()
     LaunchedEffect(ring) {
         if (home == null) runCatching { app.refresh() }
-        delay(60_000)
-        while (talking.state != Talk.State.Off) delay(1_000)
-        close()
     }
+    DisposableEffect(app) { onDispose { app.talking = false } }
     LaunchedEffect(talking.state) {
-        if (talking.state == Talk.State.Off) return@LaunchedEffect
+        app.talking = talking.state != Talk.State.Off
+        if (!app.talking) return@LaunchedEffect
         RingSound.stop()
         NotificationManagerCompat.from(app).cancel(RingService.RING_ID) // it rings too
     }
