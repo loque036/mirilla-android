@@ -17,6 +17,7 @@
     <string name="no_cameras">Още няма камери. Добавете ги в настройките.</string>
     <string name="offline_camera">Няма връзка с камерата</string>
     <string name="unsupported">Това устройство не може да възпроизведе видеото от тази камера</string>
+    <string name="too_many">Твърде много камери наведнъж за това устройство. Докоснете, за да гледате тази.</string>
     <string name="back">Назад</string>
     <string name="previous">Предишна камера</string>
     <string name="next">Следваща камера</string>

@@ -190,6 +190,21 @@ class AppTest {
         shot("2-live-from-home")
         assertEquals("connected again after leaving the app", made, LivePlayer.made)
 
+        // A device that can't play both shows one, and the other when it is opened.
+        LivePlayer.limit = 400_000
+        tagged("tab-Settings").performClick()
+        wait("versions")
+        tagged("tab-Live").performClick()
+        wait("picture-Full")
+        wait("picture-Playing")
+        shot("2-live-too-many")
+        tagged("picture-Full").performClick()
+        wait("back")
+        wait("picture-Playing")
+        LivePlayer.limit = null
+        tagged("back").performClick()
+        wait("picture-Playing", 2)
+
         rule.onAllNodesWithTag("camera", useUnmergedTree = true)[1].performClick()
         wait("back")
         wait("picture-Playing")

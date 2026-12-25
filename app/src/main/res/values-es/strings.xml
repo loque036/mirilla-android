@@ -17,6 +17,7 @@
     <string name="no_cameras">Aún no hay cámaras. Añádelas en los ajustes.</string>
     <string name="offline_camera">No se puede conectar con la cámara</string>
     <string name="unsupported">Este dispositivo no puede reproducir el vídeo de esta cámara</string>
+    <string name="too_many">Demasiadas cámaras a la vez para este dispositivo. Toca para ver esta.</string>
     <string name="back">Atrás</string>
     <string name="previous">Cámara anterior</string>
     <string name="next">Cámara siguiente</string>

@@ -5,7 +5,7 @@ plugins {
 }
 
 // Goes up with every release. Android compares the number made from it.
-val version = "0.2.0"
+val version = "0.2.1"
 
 android {
     namespace = "io.github.loque036.mirilla"

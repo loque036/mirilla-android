@@ -118,6 +118,7 @@ fun LivePicture(
         val problem = when {
             state == LivePlayer.State.Playing -> null
             state == LivePlayer.State.Unsupported -> R.string.unsupported
+            state == LivePlayer.State.Full -> R.string.too_many
             !camera.online -> R.string.offline_camera
             else -> null
         }

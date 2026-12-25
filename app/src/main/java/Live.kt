@@ -1,5 +1,6 @@
 package io.github.loque036.mirilla
 
+import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -10,6 +11,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -104,9 +106,38 @@ private class LiveSource(private val server: Server, private val path: String) :
     }
 }
 
+/**
+ * How many pixels of live video may be open at once, and how many more that nobody sees.
+ * Each video holds many pictures in memory that Android doesn't count as the app's:
+ * too many freeze a small device before Android ends the app.
+ */
+class Room(memory: Long, low: Boolean) {
+    val seen: Long = when {
+        memory < 4L shl 30 -> 6_000_000
+        memory < 7L shl 30 -> 14_000_000
+        else -> Long.MAX_VALUE
+    }
+    val unseen: Long = when {
+        low -> 0
+        memory < 4L shl 30 -> 1_500_000
+        memory < 7L shl 30 -> 5_000_000
+        else -> 16_000_000
+    }
+}
+
+/** Which videos, from the oldest to the newest, have to go for the newest to fit. A size of 0 is not known. */
+fun excess(sizes: List<Long>, room: Long): List<Int> {
+    var left = room
+    return sizes.indices.reversed().filter { i ->
+        val fits = sizes[i] in 1..left
+        if (fits) left -= sizes[i]
+        !fits
+    }
+}
+
 /** Plays one camera and gets itself going again whenever the picture stops. */
-class LivePlayer private constructor(context: Context, private val server: Server, private val camera: Camera, private val high: Boolean) {
-    enum class State { Waiting, Playing, Unsupported }
+class LivePlayer private constructor(private val context: Context, private val server: Server, private val camera: Camera, private val high: Boolean) {
+    enum class State { Waiting, Playing, Unsupported, Full }
 
     val state = MutableStateFlow(State.Waiting)
 
@@ -118,6 +149,7 @@ class LivePlayer private constructor(context: Context, private val server: Serve
     private var released = false
     private var lastPosition = -1L
     private var stuckSince = 0L
+    private var pixels = 0L // of its video, once known
 
     private val sources = ProgressiveMediaSource.Factory(
         { LiveSource(server, "live/${camera.id}/$quality") },
@@ -141,18 +173,30 @@ class LivePlayer private constructor(context: Context, private val server: Serve
 
     init {
         player.volume = 0f
+        // Small pictures are never heard.
+        if (!high && camera.hasSub) {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
+        }
         player.addListener(object : Player.Listener {
             override fun onRenderedFirstFrame() {
+                if (state.value == State.Full) return
                 state.value = State.Playing
                 drawn.value = true
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                if (parked.remove(this@LivePlayer)) return release() // nobody waits for it
                 val codec = error.errorCode in 4000..4999 || error.cause?.message?.contains("codec", ignoreCase = true) == true
                 if (codec && forget()) Unit // the device plays only so many videos: there is room now
                 else if (codec && quality == "main" && camera.hasSub) quality = "sub" // for example H.265 on an old tablet
                 else if (codec) state.value = State.Unsupported
                 again()
+            }
+
+            override fun onVideoSizeChanged(size: VideoSize) {
+                if (size.width == 0) return
+                pixels = size.width.toLong() * size.height
+                if (this@LivePlayer in shown && tooMany(context)) rest()
             }
 
             override fun onPlaybackStateChanged(s: Int) {
@@ -198,6 +242,20 @@ class LivePlayer private constructor(context: Context, private val server: Serve
         main.postDelayed(::check, 1000)
     }
 
+    /** Too many others play. It goes on when one of them is gone. */
+    private fun rest() {
+        state.value = State.Full
+        drawn.value = false
+        main.removeCallbacksAndMessages(null)
+        player.stop()
+    }
+
+    private fun goOn() {
+        state.value = State.Waiting
+        start()
+        main.postDelayed(::check, 1000)
+    }
+
     fun show(view: TextureView) = player.setVideoTextureView(view)
 
     /** Nobody sees it any more. It stays connected for a moment, as people often come back. */
@@ -205,8 +263,12 @@ class LivePlayer private constructor(context: Context, private val server: Serve
         sound = false
         drawn.value = false
         player.clearVideoSurface()
+        shown -= this
+        leaving.post { wake(context) }
+        if (state.value == State.Full) return release()
         parked += this
         leaving.postDelayed({ if (parked.remove(this)) release() }, this, KEEP)
+        fit(context)
     }
 
     private fun release() {
@@ -224,6 +286,37 @@ class LivePlayer private constructor(context: Context, private val server: Serve
         var made = 0
             private set
 
+        /** A smaller limit, for the tests. */
+        var limit: Long? = null
+
+        private val shown = mutableListOf<LivePlayer>()
+
+        private fun open() = shown.sumOf { if (it.state.value == State.Full) 0L else it.pixels }
+
+        /** One alone always plays, however large it is. */
+        private fun tooMany(context: Context) = shown.count { it.state.value != State.Full && it.pixels > 0 } > 1 && open() > most(context)
+
+        private fun most(context: Context) = limit ?: room(context).seen
+
+        private fun room(context: Context): Room {
+            val memory = ActivityManager.MemoryInfo()
+            context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+            return Room(memory.totalMem, memory.lowMemory)
+        }
+
+        private fun fit(context: Context) {
+            for (old in excess(parked.map { it.pixels }, room(context).unseen).map { parked[it] }) {
+                parked -= old
+                leaving.removeCallbacksAndMessages(old)
+                old.release()
+            }
+        }
+
+        private fun wake(context: Context) {
+            val most = most(context)
+            for (p in shown.toList()) if (p.state.value == State.Full && (open() == 0L || open() + p.pixels <= most)) p.goOn()
+        }
+
         /** The one that was left a moment ago, or a new one. */
         fun of(context: Context, server: Server, camera: Camera, high: Boolean): LivePlayer {
             val best = high || !camera.hasSub
@@ -231,18 +324,22 @@ class LivePlayer private constructor(context: Context, private val server: Serve
             if (old != null) {
                 parked -= old
                 leaving.removeCallbacksAndMessages(old)
+                shown += old
+                if (tooMany(context)) old.rest()
                 return old
             }
             made++
-            return LivePlayer(context.applicationContext, server, camera, high)
+            return LivePlayer(context.applicationContext, server, camera, high).also { shown += it }
         }
 
         /** Ends those nobody sees. False when there were none. */
         fun forget(): Boolean {
             val all = parked.toList()
             parked.clear()
-            leaving.removeCallbacksAndMessages(null)
-            all.forEach { it.release() }
+            all.forEach {
+                leaving.removeCallbacksAndMessages(it)
+                it.release()
+            }
             return all.isNotEmpty()
         }
     }

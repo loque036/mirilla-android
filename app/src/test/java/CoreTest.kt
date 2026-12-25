@@ -63,6 +63,20 @@ class CoreTest {
     }
 
     @Test
+    fun videosFitTheDevice() {
+        val small = Room(2_923_576L shl 10, false)
+        val sizes = List(6) { 230_400L } + listOf(1_228_800L, 1_228_800L, 921_600L, 2_073_600L, 2_073_600L, 3_686_400L)
+        assertTrue(sizes.sum() > small.seen)
+        for (order in listOf(sizes, sizes.asReversed())) {
+            val gone = excess(order, small.unseen)
+            assertTrue(order.filterIndexed { i, _ -> i !in gone }.sum() <= small.unseen)
+        }
+        assertEquals(listOf(1, 0), excess(listOf(5L, 0L, 4L), 8))
+        assertEquals(emptyList<Int>(), excess(sizes, Room(16L shl 30, false).unseen))
+        assertEquals(0L, Room(16L shl 30, true).unseen)
+    }
+
+    @Test
     fun soundSurvives() {
         fun back(b: Byte): Int {
             val a = b.toInt() and 0xFF xor 0x55

@@ -18,6 +18,7 @@
     <string name="no_cameras">No cameras yet. Add them in the settings.</string>
     <string name="offline_camera">Camera not reachable</string>
     <string name="unsupported">This device can’t play this camera’s video</string>
+    <string name="too_many">Too many cameras at once for this device. Tap to watch this one.</string>
     <string name="back">Back</string>
     <string name="previous">Previous camera</string>
     <string name="next">Next camera</string>
