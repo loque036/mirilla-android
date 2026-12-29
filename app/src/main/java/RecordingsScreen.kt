@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -343,7 +344,13 @@ private fun Movements(server: Server, home: Home, rec: Recordings, modifier: Mod
             val why = if (home.cameras.none { it.record }) R.string.nothing_records else if (rec.track!!.clips.isEmpty()) R.string.no_recordings else R.string.no_movement
             Text(stringResource(why), Modifier.padding(8.dp), colors.onSurfaceVariant)
         }
-        LazyVerticalGrid(GridCells.Adaptive(240.dp), Modifier.fillMaxSize().padding(top = 8.dp), contentPadding = PaddingValues(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The list would otherwise stay at the same movement, with a new one out of sight above it.
+        val grid = rememberLazyGridState()
+        DisposableEffect(rec.list.firstOrNull()?.key) {
+            if (grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0) grid.requestScrollToItem(0)
+            onDispose { }
+        }
+        LazyVerticalGrid(GridCells.Adaptive(240.dp), Modifier.fillMaxSize().padding(top = 8.dp), grid, contentPadding = PaddingValues(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(rec.list, { it.key }) { m ->
                 val c = home.cameras.find { it.id == m.camera } ?: return@items
                 val on = current == m.key
