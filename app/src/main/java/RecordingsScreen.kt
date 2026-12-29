@@ -336,7 +336,7 @@ private fun Movements(server: Server, home: Home, rec: Recordings, modifier: Mod
     val current by remember { derivedStateOf { rec.track?.moveAt(rec.at)?.key } }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Text(if (rec.track == null) "" else stringResource(R.string.movements, rec.list.size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(if (rec.track == null) "" else stringResource(R.string.movements, rec.list.size), Modifier.weight(1f).testTag("movement-count"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             FilterChip(!rec.all, { rec.all = false }, { Text(stringResource(R.string.this_camera), maxLines = 1) })
             FilterChip(rec.all, { rec.all = true }, { Text(stringResource(R.string.all_cameras), maxLines = 1) }, Modifier.testTag("rec-all"))
         }
@@ -345,13 +345,15 @@ private fun Movements(server: Server, home: Home, rec: Recordings, modifier: Mod
             Text(stringResource(why), Modifier.padding(8.dp), colors.onSurfaceVariant)
         }
         // The list would otherwise stay at the same movement, with a new one out of sight above it.
+        // Read here and not inside the grid, which could then lay it out before the effect below.
+        val list = rec.list
         val grid = rememberLazyGridState()
-        DisposableEffect(rec.list.firstOrNull()?.key) {
+        DisposableEffect(list.firstOrNull()?.key) {
             if (grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0) grid.requestScrollToItem(0)
             onDispose { }
         }
-        LazyVerticalGrid(GridCells.Adaptive(240.dp), Modifier.fillMaxSize().padding(top = 8.dp), grid, contentPadding = PaddingValues(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(rec.list, { it.key }) { m ->
+        LazyVerticalGrid(GridCells.Adaptive(240.dp), Modifier.fillMaxSize().padding(top = 8.dp).testTag("movements"), grid, contentPadding = PaddingValues(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(list, { it.key }) { m ->
                 val c = home.cameras.find { it.id == m.camera } ?: return@items
                 val on = current == m.key
                 Row(

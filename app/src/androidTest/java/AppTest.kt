@@ -262,6 +262,14 @@ class AppTest {
         wait("movement")
         wait("video-true")
         shot("9-recordings")
+        // A recording that comes in meanwhile appears at the top, not out of sight above it.
+        val grid = tagged("movements")
+        fun top() = grid.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        fun count() = tagged("movement-count").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
+        val earlier = count()
+        waitFor("a new recording", 100) { count() != earlier }
+        rule.waitForIdle()
+        assertEquals("the top of the list", 0f, top())
         var before = shownTime()
         tagged("play-false").performClick()
         wait("play-true")
