@@ -31,7 +31,7 @@ class Release(val version: String, val day: String, @param:ArrayRes val changes:
 
 /** Every version of the app, the latest first. A test checks that the current one is here. */
 val releases = listOf(
-    Release("0.3.0", "25/12/2026", R.array.changes_0_3_0),
+    Release("0.3.0", "29/12/2026", R.array.changes_0_3_0),
     Release("0.2.1", "25/12/2026", R.array.changes_0_2_1),
     Release("0.2.0", "25/12/2026", R.array.changes_0_2_0),
     Release("0.1.0", "24/12/2026", R.array.changes_0_1_0),
