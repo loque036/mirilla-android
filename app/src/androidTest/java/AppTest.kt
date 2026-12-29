@@ -33,6 +33,8 @@ import org.junit.runner.RunWith
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
 
 /** Uses the real app with a real Mirilla. test/device.sh starts what this needs. */
 @RunWith(AndroidJUnit4::class)
@@ -155,6 +157,8 @@ class AppTest {
 
     @Test
     fun everything() {
+        // A device that has just started may not have a network yet.
+        waitFor("the network", 60) { runCatching { Socket().use { it.connect(InetSocketAddress(HOST, 8080), 2000) } }.isSuccess }
         wait("server")
         shot("1-login")
         tagged("server").performTextClearance()
